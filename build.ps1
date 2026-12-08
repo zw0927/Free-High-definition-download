@@ -1,10 +1,17 @@
-param([switch]$KeepBuild)
+param([switch]$KeepBuild, [string]$BuildDirectory = '', [string]$OutputDirectory = '', [switch]$DevelopmentSigning)
 $ErrorActionPreference = 'Stop'
 $projectDirectory = $PSScriptRoot
 $toolDirectory = Join-Path $projectDirectory '.tools'
-$buildDirectory = Join-Path $projectDirectory 'build'
-$outputDirectory = Join-Path $projectDirectory 'release'
+if ($BuildDirectory -eq '') {
+    $BuildDirectory = Join-Path $projectDirectory 'build'
+}
+if ($OutputDirectory -eq '') {
+    $OutputDirectory = Join-Path $projectDirectory 'release'
+}
 $signingDirectory = Join-Path $projectDirectory 'signing'
+if ($DevelopmentSigning) {
+    $signingDirectory = Join-Path $BuildDirectory 'development-signing'
+}
 $javaDirectory = 'C:\Program Files\Java\jdk-17\bin'
 $androidJar = Join-Path $toolDirectory 'platform\android-35\android.jar'
 $buildTools = Join-Path $toolDirectory 'build-tools\android-15'
@@ -14,6 +21,16 @@ foreach ($directory in @($buildDirectory, $outputDirectory, $signingDirectory)) 
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
 $env:PATH = $javaDirectory + ';' + $env:PATH
 $manifest = Join-Path $projectDirectory 'AndroidManifest.xml'
+$resourcePackageArguments = @()
+$apkName = 'FreeHDDownload-1.3.0-android.apk'
+if ($DevelopmentSigning) {
+    $resourcePackageArguments = @('--rename-manifest-package', 'cn.dousave.app.preview', '--custom-package', 'cn.dousave.app')
+    $apkName = 'FreeHDDownload-1.3.0-android-preview.apk'
+    $previewManifest = [xml][IO.File]::ReadAllText($manifest)
+    [void]$previewManifest.manifest.application.SetAttribute('label', 'http://schemas.android.com/apk/res/android', 'Free HD Download Preview')
+    $manifest = Join-Path $buildDirectory 'AndroidManifest.xml'
+    $previewManifest.Save($manifest)
+}
 
 function Invoke-Checked {
     param([string]$Executable, [string[]]$Arguments)
@@ -32,7 +49,7 @@ $aapt2 = Join-Path $buildTools 'aapt2.exe'
 $resourceCompileExit = $LASTEXITCODE
 $resourceLinkExit = 1
 if ($resourceCompileExit -eq 0) {
-    & $aapt2 link '-o' $unsigned '-I' $androidJar '--manifest' $manifest '--java' $generated '-A' (Join-Path $projectDirectory 'assets') $resourceZip
+    & $aapt2 link '-o' $unsigned '-I' $androidJar '--manifest' $manifest '--java' $generated '-A' (Join-Path $projectDirectory 'assets') @resourcePackageArguments $resourceZip
     $resourceLinkExit = $LASTEXITCODE
 }
 if ($resourceCompileExit -ne 0 -or $resourceLinkExit -ne 0) {
@@ -44,10 +61,10 @@ if ($resourceCompileExit -ne 0 -or $resourceLinkExit -ne 0) {
     $unsigned = Join-Path $buildDirectory 'unsigned-legacy.apk'
     $generated = Join-Path $buildDirectory 'generated-legacy'
     New-Item -ItemType Directory -Path $generated -Force | Out-Null
-    Invoke-Checked $aapt @('package', '-f', '-m', '-M', $manifest,
+    Invoke-Checked $aapt (@('package', '-f', '-m', '-M', $manifest,
         '-S', (Join-Path $projectDirectory 'res'), '-I', $androidJar, '-A', (Join-Path $projectDirectory 'assets'),
         '-F', $unsigned, '-J', $generated, '--min-sdk-version', '26', '--target-sdk-version', '35',
-        '--version-code', '7', '--version-name', '1.2.4')
+        '--version-code', '8', '--version-name', '1.3.0') + $resourcePackageArguments)
 }
 $classes = Join-Path $buildDirectory 'classes'
 New-Item -ItemType Directory -Path $classes -Force | Out-Null
@@ -63,6 +80,9 @@ $aligned = Join-Path $buildDirectory 'aligned.apk'
 Invoke-Checked (Join-Path $buildTools 'zipalign.exe') @('-f', '-p', '4', $unsigned, $aligned)
 $keystore = Join-Path $signingDirectory 'dousave.keystore'
 $keystorePassword = $env:FHD_KEYSTORE_PASSWORD
+if ($DevelopmentSigning) {
+    $keystorePassword = 'android-development-only'
+}
 if (!(Test-Path -LiteralPath $keystore)) {
     if ([string]::IsNullOrEmpty($keystorePassword)) {
         $keystorePassword = 'android-development-only'
@@ -71,7 +91,7 @@ if (!(Test-Path -LiteralPath $keystore)) {
 } elseif ([string]::IsNullOrEmpty($keystorePassword)) {
     throw 'Set FHD_KEYSTORE_PASSWORD to use an existing private signing key.'
 }
-$apk = Join-Path $outputDirectory 'FreeHDDownload-1.2.4-android.apk'
+$apk = Join-Path $outputDirectory $apkName
 Invoke-Checked (Join-Path $buildTools 'apksigner.bat') @('sign', '--v4-signing-enabled', 'false', '--ks', $keystore, '--ks-key-alias', 'dousave', '--ks-pass', ('pass:' + $keystorePassword), '--key-pass', ('pass:' + $keystorePassword), '--out', $apk, $aligned)
 Invoke-Checked (Join-Path $buildTools 'apksigner.bat') @('verify', '--verbose', $apk)
 Get-FileHash -LiteralPath $apk -Algorithm SHA256

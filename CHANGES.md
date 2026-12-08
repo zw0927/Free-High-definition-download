@@ -1,5 +1,13 @@
 # 本轮修改文件
 
+## 1.3.0 微信视频号与快手
+
+- 共用解析与访问规则：`Kuaishou.java`、`WeChatChannels.java`、`ShareLink.java`、`VideoResolver.java`、`NetworkPolicy.java`、`HttpClient.java`。
+- Android：`AndroidManifest.xml`、`MainActivity.java`、`WebLoginCookies.java`、`YuanbaoLoginActivity.java`、`build.ps1`。
+- Windows：`desktop/build.ps1`、`desktop/YuanbaoLogin.cs`、`DesktopApp.java`、`YuanbaoBrowser.java`。
+- 测试和发布：`tests/CoreTest.java`、`tests/run.ps1`、`tools/package-release.ps1`、`tools/github-release.ps1`。
+- 文档：`README.md`、`desktop/README.txt`、`docs/RELEASE_NOTES.md`、`VALIDATION.md`、`CHANGES.md`。
+
 ## 1.2.4 修复实况配对、图片格式及无声提示
 
 - 修改 `VideoResolver.java`、`VideoInfo.java`：解析小红书 camelCase 与 native snake_case 实况结构；每个实况同时保存静态照片和动态 MP4，并按原图集序号配对。

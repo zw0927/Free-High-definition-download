@@ -20,6 +20,8 @@ public final class CoreTest {
             rejected = true;
         }
         check(rejected, "Reject unrelated URL");
+        checkWeChatChannels();
+        checkKuaishou();
 
         String fixture = new String(Files.readAllBytes(Paths.get(arguments[0])), StandardCharsets.UTF_8);
         VideoInfo video = VideoInfo.parse(fixture, "7708260643380177914");
@@ -242,6 +244,105 @@ public final class CoreTest {
         }
         check(rejected, "Reject summary-only article instead of claiming full text");
         System.out.println("All core checks passed. Best source: " + video.variants.get(0).label());
+    }
+
+    private static void checkKuaishou() throws Exception {
+        String link = ShareLink.extract("https\\://v.kuaishou.com/nNGE5bJp 当你拥有强者思维方式");
+        check(link.equals("https://v.kuaishou.com/nNGE5bJp"), "Kuaishou full share text");
+        check(ShareLink.platform(link).equals("快手"), "Kuaishou platform detection");
+        check(ShareLink.isKuaishou("v.m.chenzhongtech.com"), "Kuaishou mobile share redirect");
+        check(!ShareLink.isKuaishou("kuaishou.com.example.org"), "Reject Kuaishou lookalike");
+
+        JSONObject h264 = new JSONObject();
+        h264.put("videoCodec", "avc");
+        h264.put("width", 1280);
+        h264.put("height", 720);
+        h264.put("avgBitrate", 1138);
+        h264.put("fileSize", 8139823);
+        h264.put("url", "https://v23-3.kwaicdn.com/test.mp4?pkey=keep");
+        h264.put("backupUrl", new org.json.JSONArray()
+            .put("https://v1.kwaicdn.com/test.mp4?pkey=backup")
+            .put("https://kwaicdn.com.example.org/test.mp4")
+            .put("https://v1.kwaicdn.com:8443/test.mp4")
+            .put("https://v1.kwaicdn.com/test.mp4?watermark=1"));
+        JSONObject h265 = new JSONObject(h264.toString());
+        h265.put("videoCodec", "hevc");
+        h265.put("url", "https://v1.kwaicdn.com/hevc.mp4");
+        h265.remove("backupUrl");
+        JSONObject marked = new JSONObject(h264.toString()).put("hasWatermark", true);
+        JSONObject muted = new JSONObject(h264.toString()).put("mute", true);
+        JSONObject hidden = new JSONObject(h264.toString()).put("hidden", true);
+        org.json.JSONArray sources = new org.json.JSONArray().put(h265).put(h264).put(marked).put(muted).put(hidden);
+        JSONObject set = new JSONObject().put("representation", sources);
+        JSONObject manifest = new JSONObject().put("adaptationSet", new org.json.JSONArray().put(set));
+        JSONObject photo = new JSONObject().put("photoId", "5219672180666550016").put("photoType", "VIDEO")
+            .put("caption", "当你拥有强者思维方式").put("userName", "Test").put("duration", 57200)
+            .put("coverUrls", new org.json.JSONArray().put(new JSONObject().put("url", "https://p2.a.yximgs.com/test.jpg")))
+            .put("manifest", manifest);
+        JSONObject section = new JSONObject().put("result", 1).put("photo", photo);
+        JSONObject state = new JSONObject().put("opaque-share-key", section);
+        String html = "<script>window.INIT_STATE = " + state + "</script>";
+        java.net.URI page = java.net.URI.create("https://v.m.chenzhongtech.com/fw/photo/abc?shareObjectId=5219672180666550016");
+        VideoInfo video = Kuaishou.parsePage(html, page);
+        check(video.title.equals("当你拥有强者思维方式") && video.author.equals("Test"), "Kuaishou video metadata");
+        check(video.duration == 57200 && video.cover.endsWith(".jpg"), "Kuaishou duration and cover");
+        check(video.variants.size() == 2 && !video.variants.get(0).hevc, "Kuaishou variants prefer H.264 at equal quality");
+        check(video.variants.get(0).width == 1280 && video.variants.get(0).bitrate == 1138000, "Kuaishou reported quality");
+        check(video.variants.get(0).urls.size() == 2 && video.variants.get(0).urls.get(0).endsWith("pkey=keep"),
+            "Kuaishou signed primary and safe backup URLs");
+        boolean rejected = false;
+        try {
+            Kuaishou.parsePage(html, java.net.URI.create("https://v.m.chenzhongtech.com/fw/photo/other?shareObjectId=2"));
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "Reject mismatched Kuaishou work");
+    }
+
+    private static void checkWeChatChannels() throws Exception {
+        String link = "https://weixin.qq.com/sph/AuIHLVj5Q7";
+        String extracted = ShareLink.extract("分享 " + link + "/?from=share。");
+        check(link.equals(extracted) && ShareLink.platform(extracted).equals("微信视频号"), "Extract Channels share link");
+        check(!WeChatChannels.hasSession("hy_user=user") && !WeChatChannels.hasSession("hy_user=user; hy_token=token\r\n"),
+            "Missing or invalid Yuanbao session");
+        check(WeChatChannels.hasSession("hy_user=user; hy_token=token"), "Recognize complete Yuanbao session");
+        boolean rejected = false;
+        try {
+            new VideoResolver().resolve(link);
+        } catch (IllegalArgumentException expected) {
+            rejected = expected.getMessage().contains("视频号登录");
+        }
+        check(rejected, "Unauthenticated Channels link prompts login");
+        String[] playback = WeChatChannels.playbackParameters(
+            "https://channels.weixin.qq.com/finder-preview/pages/feed?token=a%2Bb%3D&eid=video%2F1");
+        check(playback[0].equals("a+b=") && playback[1].equals("video/1"), "Preserve returned playback token and ID");
+        rejected = false;
+        try {
+            WeChatChannels.playbackParameters("https://channels.weixin.qq.com.example/feed?token=a&eid=b");
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "Reject untrusted playback URL");
+        JSONObject feed = new JSONObject().put("description", "Channels clip")
+            .put("videoUrl", "https://finder.video.qq.com/marked.mp4").put("hasWatermark", true)
+            .put("h264VideoInfo", new JSONObject().put("videoUrl", "https://finder.video.qq.com/720.mp4")
+                .put("width", 720).put("height", 1280))
+            .put("h265VideoInfo", new JSONObject().put("videoUrl", "https://finder.video.qq.com/1080.mp4")
+                .put("width", 1080).put("height", 1920));
+        JSONObject reply = new JSONObject().put("errCode", 0)
+            .put("data", new JSONObject().put("feedInfo", feed).put("authorInfo", new JSONObject().put("nickname", "Creator")));
+        VideoInfo video = WeChatChannels.parseFeed(reply, "AuIHLVj5Q7");
+        check(video.variants.size() == 2 && video.variants.get(0).width == 1080 && video.variants.get(0).hevc
+            && video.author.equals("Creator"), "Channels excludes marked source and orders quality");
+        feed.getJSONObject("h264VideoInfo").put("encFlag", 1);
+        feed.getJSONObject("h265VideoInfo").put("videoUrl", "https://finder.video.qq.com.example/1080.mp4");
+        rejected = false;
+        try {
+            WeChatChannels.parseFeed(reply, "AuIHLVj5Q7");
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "Channels rejects encrypted and untrusted sources");
     }
 
     private static void check(boolean condition, String message) {

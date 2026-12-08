@@ -2,11 +2,11 @@
 
 **无水印下载 | Android APK + Windows EXE**
 
-[中文](#中文) · [English](#english) · [下载 / Download](https://github.com/zw0927/Free-High-definition-download/releases/latest) · [Apache-2.0](LICENSE)
+[中文](#中文) · [English](#english) · [下载 / Download](https://github.com/zw0927/Free-High-definition-download/releases) · [Apache-2.0](LICENSE)
 
-保存抖音、小红书、B站公开作品中的视频、图片和文字。粘贴分享内容，选择平台实际提供的画质，保存到自己的设备。
+保存抖音、小红书、B站、微信视频号和快手支持的公开内容。粘贴分享内容，选择平台实际提供的画质，保存到自己的设备。
 
-Save videos, images and text from supported public Douyin, Xiaohongshu and Bilibili posts. Paste a share link, choose an available quality and save locally.
+Save supported public content from Douyin, Xiaohongshu, Bilibili, WeChat Channels and Kuaishou. Paste a share link, choose an available quality and save locally.
 
 > “高清 / 无水印”表示优先选择平台实际返回的原片或无水印播放源，不保证每条作品都有高清源，不移除已经嵌入画面的水印。
 >
@@ -18,12 +18,12 @@ Save videos, images and text from supported public Douyin, Xiaohongshu and Bilib
 
 ### 下载与安装
 
-前往 [GitHub Releases](https://github.com/zw0927/Free-High-definition-download/releases/latest)：
+前往 [GitHub Releases](https://github.com/zw0927/Free-High-definition-download/releases)。微信视频号和快手在 1.3.0 预发行版中提供。
 
 | 设备 | 安装包 | 使用方式 |
 | --- | --- | --- |
-| Android 8.0 及以上 | `FreeHDDownload-1.2.4-android.apk` | 下载并安装 APK；原“无水印下载”用户可覆盖升级 |
-| Windows 10 / 11 x64 | `FreeHDDownload-1.2.4-windows-x64.zip` | 完整解压后，在 PowerShell 中运行 `Install-FreeHDDownload.ps1` 安装到当前用户，或运行便携版 EXE |
+| Android 8.0 及以上 | `*-android.apk` 或 `*-android-preview.apk` | 正式包可覆盖升级。试装包与正式版并存，下载记录独立。 |
+| Windows 10 / 11 x64 | `*-windows-x64.zip` | 完整解压后，在 PowerShell 中运行 `Install-FreeHDDownload.ps1` 安装到当前用户，或运行便携版 EXE |
 | iPhone / iPad / macOS | 暂无 | 当前不提供这些系统的客户端或网页版 |
 
 Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购买商业代码签名证书，首次运行可能出现未知发布者或 SmartScreen 提示；请核对发布来源和校验和，不需要关闭系统防护。当前应用界面为中文。
@@ -37,6 +37,7 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 - 图片依据文件签名识别 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF，按原格式保存。
 - B站：普通 BV / av / b23.tv 链接和分P，本地合并视频与音频。
 - B站登录：Windows 扫码，Android 官方登录页；保留本机登录状态后获取账号可用画质。小红书图片使用原图 CDN，避免下载带平台水印的 H5 展示图。
+- 快手：粘贴 `v.kuaishou.com` 视频短链或完整分享文案，无需登录。可保存网页提供的 MP4、封面和文案。
 - 选择实际可用的画质，不放大低清视频冒充高清。
 - 复制文案、保存 UTF-8 TXT；文章 TXT 保留 Markdown 的标题、段落和链接。
 - Android 保存视频和图片到公共相册；Windows 可选择保存目录。
@@ -57,9 +58,11 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 
 点击“B站登录”。Windows 使用手机哔哩哔哩 App 扫描官方二维码并确认；Android 在官方登录页完成登录。返回后重新解析视频，选择返回的高清档位并保存。登录状态保留在本机，后续解析自动使用；可从同一入口退出。平台会话失效时需要重新登录。
 
-匿名访问经常只有 360P / 480P。登录后通常能获得普通 1080P，最终以账号权限和作品返回的视频轨道为准；1080P 高码率、4K 等档位可能需要相应会员权限。应用下载并直接合并平台视频与音频，不放大画面，也不能取得平台未公开提供的作者上传母版。
+### 微信视频号
 
-1.2.4 提供 Android 签名 APK 与 Windows EXE 便携包。Android 沿用原包名与升级签名。
+点击“视频号登录”，在腾讯元宝页面完成登录，再粘贴 `weixin.qq.com/sph/` 分享链接。两端分别保留本机登录状态，可以独立解析和保存腾讯返回的 MP4 画质。Windows 的登录窗口需要 Microsoft Edge WebView2 Runtime。
+
+匿名访问经常只有 360P / 480P。登录后通常能获得普通 1080P，最终以账号权限和作品返回的视频轨道为准；1080P 高码率、4K 等档位可能需要相应会员权限。应用下载并直接合并平台视频与音频，不放大画面，也不能取得平台未公开提供的作者上传母版。
 
 ### 平台限制
 
@@ -68,6 +71,8 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 | 抖音 | 返回的视频、图集、文章正文 | 私密、已删除、登录限制和平台风控可能导致失败；文章不是 MP4 |
 | 小红书 | 含完整访问参数的公开分享内容；图片使用原图 CDN | 保留 `xsec_token`；原图失败时不退回带平台水印的 H5 展示图；实况字段可能随平台页面变更 |
 | B站 | 公开普通视频、分P、账号可用画质及音视频合并 | 高清可能需要登录或相应会员权限；不能移除源画面里的账号和 bilibili 标识 |
+| 微信视频号 | 元宝登录后可获取的腾讯 MP4 播放源 | 画质以服务返回为准 |
+| 快手 | 公开分享页提供的 MP4、封面和文案 | 分享页可用画质因作品而异 |
 
 不支持绕过付费、会员、DRM 或私密访问限制。不对视频或图片做裁剪、模糊、画面修复或重编码去水印。请仅下载有权保存的内容，转载和商用前取得授权。
 
@@ -76,6 +81,8 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 普通分享链接在用户设备上解析和下载，不需要部署本项目的后端，也没有账号系统。
 
 可选 B站登录直接连接 B站官方服务。登录 Cookie 仅用于 B站 API；Windows 保存于本机 `settings.properties`，Android 保存于应用私有设置与 WebView Cookie。不要将这些个人设置文件上传或分享。退出登录会移除应用保存的凭据。
+
+微信视频号解析需要将分享链接发送给腾讯元宝。元宝登录凭据保存在本机，只用于元宝的解析请求，可以通过“视频号登录”入口清除。
 
 **无网址的抖音文章口令例外**：提取出的公开口令会发送到 `https://parse-api.sokoko.org/api/douyin/resolve`，由第三方服务转换作品编号，再直接从抖音取正文。不会将整段分享文案或平台 Cookie 发给该服务。服务可能失效、限流或停止；可改用作品网页链接。本项目不运营该服务，也不承诺其可用性。
 
@@ -125,12 +132,12 @@ Android 编译、对齐和签名检查通过；尚未完成真机安装、相册
 
 ### Download and Install
 
-Get the current build from [GitHub Releases](https://github.com/zw0927/Free-High-definition-download/releases/latest).
+Get the current build from [GitHub Releases](https://github.com/zw0927/Free-High-definition-download/releases). The 1.3.0 pre-release includes WeChat Channels and Kuaishou.
 
 | Platform | Package | Installation |
 | --- | --- | --- |
-| Android 8.0+ | `FreeHDDownload-1.2.4-android.apk` | Install the APK; releases retain the original app package and signing key |
-| Windows 10 / 11 x64 | `FreeHDDownload-1.2.4-windows-x64.zip` | Extract the ZIP and run `Install-FreeHDDownload.ps1` in PowerShell for a per-user install, or run the portable EXE |
+| Android 8.0+ | `*-android.apk` or `*-android-preview.apk` | Stable APKs upgrade the existing app. The preview installs alongside it and keeps separate history. |
+| Windows 10 / 11 x64 | `*-windows-x64.zip` | Extract the ZIP and run `Install-FreeHDDownload.ps1` in PowerShell for a per-user install, or run the portable EXE |
 | iOS / iPadOS / macOS | Not available | No client or web version is currently provided |
 
 Keep the `app` and `runtime` folders beside the EXE. Windows builds are unsigned and may trigger SmartScreen. Verify release sources and checksums; disabling system protection is not required. The app interface is currently Chinese; this README is bilingual.
@@ -144,6 +151,7 @@ Keep the `app` and `runtime` folders beside the EXE. Windows builds are unsigned
 - Identify and preserve JPEG, PNG, GIF, WebP, HEIC, HEIF and AVIF files by their signatures.
 - Bilibili ordinary BV / av / b23.tv links, multipart selection and local audio/video muxing.
 - Version 1.2.2 adds optional Bilibili login for account-accessible quality and original Xiaohongshu image CDN sources instead of watermarked H5 display images.
+- Kuaishou public videos from `v.kuaishou.com` links or full share messages. Save the MP4, cover and caption supplied by the page without signing in.
 - Select available resolution, save media locally, copy captions and export UTF-8 TXT.
 - Choose a Windows destination or use Android's public gallery; manage history and cancel transfers.
 
@@ -156,9 +164,11 @@ Text export controls appear after successful parsing. Articles retain Markdown h
 
 For Bilibili HD in 1.2.2, click `B站登录`. On Windows, scan the official QR using the Bilibili mobile app and confirm; Android opens the official login page. Parse the video again after login and choose an available quality. The session is retained locally and can be removed from the same account button. Expired sessions require login again. Anonymous playback may be limited to 360p/480p; ordinary 1080p generally requires login, while higher tiers may require membership. The app preserves the supplied streams without upscaling or re-encoding; the uploader's original master is not available unless the platform exposes it.
 
-Live Photo galleries save the still image and matching motion MP4. If the source has an audio track, it is retained; otherwise the silent MP4 is kept with a notice. When motion is unavailable, the still image is still saved.
+### WeChat Channels
 
-Version 1.2.4 includes a signed Android APK and a portable Windows package. The APK retains the original package name and signing certificate.
+Click `视频号登录`, sign in on Tencent Yuanbao, and paste a `weixin.qq.com/sph/` share link. Windows and Android keep separate local sessions and save the MP4 qualities supplied by Tencent. The Windows sign-in window requires the Microsoft Edge WebView2 Runtime.
+
+Live Photo galleries save the still image and matching motion MP4. If the source has an audio track, it is retained; otherwise the silent MP4 is kept with a notice. When motion is unavailable, the still image is still saved.
 
 ### Limitations
 
@@ -171,6 +181,8 @@ No paid, members-only, DRM or private-access restrictions are bypassed. The app 
 Ordinary links are parsed and downloaded on-device. No project backend or account is required.
 
 Optional Bilibili login connects directly to official Bilibili services. Session cookies are used only for Bilibili APIs and retained locally in Windows settings or Android private preferences/WebView cookies. Do not share these settings files. Sign out through the account button to remove the stored session.
+
+WeChat Channels share links are sent to Tencent Yuanbao for resolution. The Yuanbao session is stored locally, used only for Yuanbao requests, and can be removed through the WeChat Channels sign-in button.
 
 **Exception: URL-less Douyin commands.** The extracted public token is sent to the third-party endpoint `https://parse-api.sokoko.org/api/douyin/resolve` for an item ID. The full message and platform cookies are not sent. Content is then fetched directly from Douyin. This project does not operate the service or guarantee availability. Use a normal post URL when it is unavailable.
 

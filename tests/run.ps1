@@ -16,6 +16,8 @@ $sources = @(
     (Join-Path $projectDirectory 'src\cn\dousave\app\DouyinSigner.java'),
     (Join-Path $projectDirectory 'src\cn\dousave\app\VideoResolver.java'),
     (Join-Path $projectDirectory 'src\cn\dousave\app\BiliLogin.java'),
+    (Join-Path $projectDirectory 'src\cn\dousave\app\WeChatChannels.java'),
+    (Join-Path $projectDirectory 'src\cn\dousave\app\Kuaishou.java'),
     (Join-Path $PSScriptRoot 'CoreTest.java'),
     (Join-Path $PSScriptRoot 'ResolveProbe.java')
 )

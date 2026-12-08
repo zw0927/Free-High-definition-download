@@ -1,11 +1,16 @@
-param([switch]$KeepBuild, [string]$Packager = '', [string]$JdkBin = '')
+param([switch]$KeepBuild, [string]$Packager = '', [string]$JdkBin = '', [string]$WorkDirectory = '', [string]$ReleaseDirectory = '')
 $ErrorActionPreference = 'Stop'
 $projectDirectory = Split-Path -Parent $PSScriptRoot
 $dependencyDirectory = Join-Path $projectDirectory '.tools\desktop\lib'
-$workDirectory = Join-Path $projectDirectory 'build\windows'
+if ($WorkDirectory -eq '') {
+    $WorkDirectory = Join-Path $projectDirectory 'build\windows'
+}
+if ($ReleaseDirectory -eq '') {
+    $ReleaseDirectory = Join-Path $projectDirectory 'release'
+}
 $inputDirectory = Join-Path $workDirectory 'input'
 $classesDirectory = Join-Path $workDirectory 'production-classes'
-$outputDirectory = Join-Path $projectDirectory 'release\windows'
+$outputDirectory = Join-Path $ReleaseDirectory 'windows'
 $jdkRoot = Join-Path $projectDirectory '.tools\desktop\jdk'
 $jdk = Get-ChildItem -LiteralPath $jdkRoot -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($null -eq $jdk) {
@@ -51,7 +56,7 @@ function Invoke-Checked {
         throw ('Windows build failed: ' + $Executable)
     }
 }
-$sharedNames = @('ShareLink', 'VideoInfo', 'HttpClient', 'NetworkPolicy', 'DouyinSigner', 'VideoResolver', 'BiliLogin')
+$sharedNames = @('ShareLink', 'VideoInfo', 'HttpClient', 'NetworkPolicy', 'DouyinSigner', 'VideoResolver', 'BiliLogin', 'WeChatChannels', 'Kuaishou')
 $sources = @()
 foreach ($name in $sharedNames) {
     $sources += Join-Path $projectDirectory ('src\cn\dousave\app\' + $name + '.java')
@@ -64,6 +69,37 @@ $sources += $imageMediaSource
 $sources += Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Recurse -Filter '*.java' | ForEach-Object { $_.FullName }
 Invoke-Checked (Join-Path $javaDirectory 'javac.exe') (@('-encoding', 'UTF-8', '--release', '17', '-cp', ($dependencyDirectory + '\*'), '-d', $classesDirectory) + $sources)
 Invoke-Checked (Join-Path $javaDirectory 'jar.exe') @('--create', '--file', (Join-Path $inputDirectory 'free-hd-download.jar'), '--main-class', 'cn.dousave.desktop.DesktopApp', '-C', $classesDirectory, '.', '-C', $projectDirectory, 'assets')
+$webViewVersion = '1.0.4370.26'
+$webViewArchive = Join-Path $workDirectory ('webview2-' + $webViewVersion + '.nupkg')
+if (!(Test-Path -LiteralPath $webViewArchive)) {
+    $webViewUrl = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/' + $webViewVersion + '/microsoft.web.webview2.' + $webViewVersion + '.nupkg'
+    Invoke-WebRequest -Uri $webViewUrl -OutFile $webViewArchive
+}
+if ((Get-FileHash -LiteralPath $webViewArchive -Algorithm SHA256).Hash -ne '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4') {
+    throw 'The downloaded WebView2 SDK did not match its expected SHA-256.'
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$webViewSdk = [IO.Compression.ZipFile]::OpenRead($webViewArchive)
+$webViewFiles = @{
+    'lib/net462/Microsoft.Web.WebView2.Core.dll' = 'Microsoft.Web.WebView2.Core.dll'
+    'lib/net462/Microsoft.Web.WebView2.WinForms.dll' = 'Microsoft.Web.WebView2.WinForms.dll'
+    'runtimes/win-x64/native/WebView2Loader.dll' = 'WebView2Loader.dll'
+    'LICENSE.txt' = 'WEBVIEW2-LICENSE.txt'
+    'NOTICE.txt' = 'WEBVIEW2-NOTICE.txt'
+}
+try {
+    foreach ($item in $webViewFiles.GetEnumerator()) {
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($webViewSdk.GetEntry($item.Key), (Join-Path $inputDirectory $item.Value), $true)
+    }
+} finally {
+    $webViewSdk.Dispose()
+}
+$framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+Invoke-Checked (Join-Path $framework 'csc.exe') @('/nologo', '/codepage:65001', '/target:winexe', '/platform:x64',
+    ('/out:' + (Join-Path $inputDirectory 'YuanbaoLogin.exe')), '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+    ('/reference:' + (Join-Path $inputDirectory 'Microsoft.Web.WebView2.Core.dll')),
+    ('/reference:' + (Join-Path $inputDirectory 'Microsoft.Web.WebView2.WinForms.dll')),
+    (Join-Path $PSScriptRoot 'YuanbaoLogin.cs'))
 $runtime = Join-Path $workDirectory 'runtime'
 if (!(Test-Path -LiteralPath $runtime)) {
     Invoke-Checked (Join-Path $javaDirectory 'jlink.exe') @('--add-modules', 'java.desktop,java.prefs,java.logging,jdk.crypto.ec,jdk.charsets', '--strip-debug', '--no-header-files', '--no-man-pages', '--compress=2', '--output', $runtime)
@@ -76,14 +112,14 @@ if (Test-Path -LiteralPath $appDirectory) {
     }
     Remove-Item -LiteralPath $resolvedApp -Recurse -Force
 }
-Invoke-Checked $Packager @('--type', 'app-image', '--name', 'FreeHDDownload', '--app-version', '1.2.4', '--vendor', 'Free HD Download contributors', '--input', $inputDirectory, '--main-jar', 'free-hd-download.jar', '--main-class', 'cn.dousave.desktop.DesktopApp', '--runtime-image', $runtime, '--dest', $outputDirectory, '--java-options', '-Dfile.encoding=UTF-8', '--temp', (Join-Path $workDirectory 'package-temp'))
+Invoke-Checked $Packager @('--type', 'app-image', '--name', 'FreeHDDownload', '--app-version', '1.3.0', '--vendor', 'Free HD Download contributors', '--input', $inputDirectory, '--main-jar', 'free-hd-download.jar', '--main-class', 'cn.dousave.desktop.DesktopApp', '--runtime-image', $runtime, '--dest', $outputDirectory, '--java-options', '-Dfile.encoding=UTF-8', '--temp', (Join-Path $workDirectory 'package-temp'))
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'README.txt') -Destination $appDirectory
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-FreeHDDownload.ps1') -Destination $appDirectory
 Copy-Item -LiteralPath (Join-Path $projectDirectory 'LICENSE') -Destination $appDirectory
 Copy-Item -LiteralPath (Join-Path $projectDirectory 'NOTICE') -Destination $appDirectory
 Copy-Item -LiteralPath (Join-Path $projectDirectory 'assets\licenses') -Destination (Join-Path $appDirectory 'licenses') -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $projectDirectory 'assets\THIRD_PARTY_NOTICES.txt') -Destination $appDirectory
-$archive = Join-Path $projectDirectory 'release\FreeHDDownload-1.2.4-windows-x64.zip'
+$archive = Join-Path $ReleaseDirectory 'FreeHDDownload-1.3.0-windows-x64.zip'
 Compress-Archive -Path $appDirectory -DestinationPath $archive -Force
 Get-FileHash -LiteralPath $archive -Algorithm SHA256
 Write-Output ('EXE: ' + (Join-Path $appDirectory 'FreeHDDownload.exe'))
