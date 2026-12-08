@@ -18,7 +18,7 @@ Save supported public content from Douyin, Xiaohongshu, Bilibili, WeChat Channel
 
 ### 下载与安装
 
-当前源码支持微信视频号和快手。可从 [GitHub Releases](https://github.com/zw0927/Free-High-definition-download/releases) 下载已发布的安装包。包含快手的 v1.3.0 正式安装包待完成安卓发行签名后发布。
+微信视频号和快手均可在 [v1.3.0 正式版](https://github.com/zw0927/Free-High-definition-download/releases/tag/v1.3.0) 使用。
 
 | 设备 | 安装包 | 使用方式 |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Android 编译、对齐和签名检查通过；尚未完成真机安装、相册
 
 ### Download and Install
 
-The current source supports WeChat Channels and Kuaishou. Download published builds from [GitHub Releases](https://github.com/zw0927/Free-High-definition-download/releases). The stable v1.3.0 packages with Kuaishou are pending Android release signing.
+The [v1.3.0 stable release](https://github.com/zw0927/Free-High-definition-download/releases/tag/v1.3.0) supports both WeChat Channels and Kuaishou.
 
 | Platform | Package | Installation |
 | --- | --- | --- |
