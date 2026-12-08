@@ -1,3 +1,21 @@
+## v1.3.1
+
+### 中文
+
+- Android 和 Windows 新增快手单图及图集保存，按作品顺序下载图片。
+- 快手分享页提供实况 MP4 时，同时保存照片和 MP4。分享页只有静态图片时，程序会提示动态画面不可用。
+- Windows 实测保存了反馈样例的 7 张图集图片，以及另一条链接中 3024 × 4032 的单张 JPEG。
+- Android 正式包沿用原应用 ID 和发行签名。Windows 用户请完整解压 ZIP 后运行 `FreeHDDownload.exe`。文件校验值见 `SHA256SUMS.txt`。
+
+### English
+
+- Android and Windows now save Kuaishou single images and galleries. Gallery images keep their original order.
+- When a Kuaishou share page supplies a motion MP4, the app saves it alongside the still photo. If the page supplies only a still image, the app reports that motion is unavailable.
+- Windows tests saved all seven images from the reported gallery and a 3024 × 4032 JPEG from the second link.
+- The stable Android APK keeps the original app ID and signing certificate. On Windows, extract the full ZIP and run `FreeHDDownload.exe`. See `SHA256SUMS.txt` for checksums.
+
+---
+
 ## v1.3.0
 
 ### 中文

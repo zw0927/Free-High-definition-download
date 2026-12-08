@@ -22,10 +22,10 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
 $env:PATH = $javaDirectory + ';' + $env:PATH
 $manifest = Join-Path $projectDirectory 'AndroidManifest.xml'
 $resourcePackageArguments = @()
-$apkName = 'FreeHDDownload-1.3.0-android.apk'
+$apkName = 'FreeHDDownload-1.3.1-android.apk'
 if ($DevelopmentSigning) {
     $resourcePackageArguments = @('--rename-manifest-package', 'cn.dousave.app.preview', '--custom-package', 'cn.dousave.app')
-    $apkName = 'FreeHDDownload-1.3.0-android-preview.apk'
+    $apkName = 'FreeHDDownload-1.3.1-android-preview.apk'
     $previewManifest = [xml][IO.File]::ReadAllText($manifest)
     [void]$previewManifest.manifest.application.SetAttribute('label', 'http://schemas.android.com/apk/res/android', 'Free HD Download Preview')
     $manifest = Join-Path $buildDirectory 'AndroidManifest.xml'
@@ -64,7 +64,7 @@ if ($resourceCompileExit -ne 0 -or $resourceLinkExit -ne 0) {
     Invoke-Checked $aapt (@('package', '-f', '-m', '-M', $manifest,
         '-S', (Join-Path $projectDirectory 'res'), '-I', $androidJar, '-A', (Join-Path $projectDirectory 'assets'),
         '-F', $unsigned, '-J', $generated, '--min-sdk-version', '26', '--target-sdk-version', '35',
-        '--version-code', '8', '--version-name', '1.3.0') + $resourcePackageArguments)
+        '--version-code', '9', '--version-name', '1.3.1') + $resourcePackageArguments)
 }
 $classes = Join-Path $buildDirectory 'classes'
 New-Item -ItemType Directory -Path $classes -Force | Out-Null
@@ -79,20 +79,33 @@ Invoke-Checked (Join-Path $javaDirectory 'jar.exe') @('uf', $unsigned, '-C', $de
 $aligned = Join-Path $buildDirectory 'aligned.apk'
 Invoke-Checked (Join-Path $buildTools 'zipalign.exe') @('-f', '-p', '4', $unsigned, $aligned)
 $keystore = Join-Path $signingDirectory 'dousave.keystore'
-$keystorePassword = $env:FHD_KEYSTORE_PASSWORD
+$previousKeystorePassword = $env:FHD_KEYSTORE_PASSWORD
+$keystorePassword = $previousKeystorePassword
 if ($DevelopmentSigning) {
     $keystorePassword = 'android-development-only'
 }
-if (!(Test-Path -LiteralPath $keystore)) {
-    if ([string]::IsNullOrEmpty($keystorePassword)) {
+if ([string]::IsNullOrEmpty($keystorePassword)) {
+    if (!(Test-Path -LiteralPath $keystore)) {
         $keystorePassword = 'android-development-only'
+    } else {
+        throw 'Set FHD_KEYSTORE_PASSWORD to use an existing private signing key.'
     }
-    Invoke-Checked (Join-Path $javaDirectory 'keytool.exe') @('-genkeypair', '-keystore', $keystore, '-storepass', $keystorePassword, '-keypass', $keystorePassword, '-alias', 'dousave', '-keyalg', 'RSA', '-keysize', '3072', '-validity', '10000', '-dname', 'CN=FreeHDDownload Development, O=Local Build, C=CN')
-} elseif ([string]::IsNullOrEmpty($keystorePassword)) {
-    throw 'Set FHD_KEYSTORE_PASSWORD to use an existing private signing key.'
 }
 $apk = Join-Path $outputDirectory $apkName
-Invoke-Checked (Join-Path $buildTools 'apksigner.bat') @('sign', '--v4-signing-enabled', 'false', '--ks', $keystore, '--ks-key-alias', 'dousave', '--ks-pass', ('pass:' + $keystorePassword), '--key-pass', ('pass:' + $keystorePassword), '--out', $apk, $aligned)
+try {
+    $env:FHD_KEYSTORE_PASSWORD = $keystorePassword
+    if (!(Test-Path -LiteralPath $keystore)) {
+        Invoke-Checked (Join-Path $javaDirectory 'keytool.exe') @('-genkeypair', '-keystore', $keystore,
+            '-storepass:env', 'FHD_KEYSTORE_PASSWORD', '-keypass:env', 'FHD_KEYSTORE_PASSWORD',
+            '-alias', 'dousave', '-keyalg', 'RSA', '-keysize', '3072', '-validity', '10000',
+            '-dname', 'CN=FreeHDDownload Development, O=Local Build, C=CN')
+    }
+    Invoke-Checked (Join-Path $buildTools 'apksigner.bat') @('sign', '--v4-signing-enabled', 'false',
+        '--ks', $keystore, '--ks-key-alias', 'dousave', '--ks-pass', 'env:FHD_KEYSTORE_PASSWORD',
+        '--key-pass', 'env:FHD_KEYSTORE_PASSWORD', '--out', $apk, $aligned)
+} finally {
+    $env:FHD_KEYSTORE_PASSWORD = $previousKeystorePassword
+}
 Invoke-Checked (Join-Path $buildTools 'apksigner.bat') @('verify', '--verbose', $apk)
 Get-FileHash -LiteralPath $apk -Algorithm SHA256
 Write-Output ('APK: ' + $apk)

@@ -3,6 +3,7 @@ package cn.dousave.app;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class CoreTest {
@@ -297,6 +298,65 @@ public final class CoreTest {
             rejected = true;
         }
         check(rejected, "Reject mismatched Kuaishou work");
+        checkKuaishouPictures(state);
+    }
+
+    private static void checkKuaishouPictures(JSONObject state) throws Exception {
+        JSONArray covers = new JSONArray()
+            .put(new JSONObject().put("url", "https://p2.a.yximgs.com/cover.jpg"));
+        JSONObject atlasPhoto = new JSONObject().put("photoId", "5254856551762898964")
+            .put("photoType", "HORIZONTAL_ATLAS").put("coverUrls", covers);
+        JSONObject atlas = new JSONObject()
+            .put("cdnList", new JSONArray().put(new JSONObject().put("cdn", "p2.a.yximgs.com")))
+            .put("cdn", new JSONArray().put("p2.a.yximgs.com").put("p23.a.yximgs.com").put("yximgs.com.example.org"))
+            .put("list", new JSONArray().put("/ufile/atlas/first.jpg?key=keep")
+                .put("https://yximgs.com.example.org/foreign.jpg")
+                .put("/ufile/atlas/marked.jpg?watermark=1")
+                .put("/ufile/atlas/last.jpg"));
+        JSONObject atlasWork = new JSONObject().put("result", 1).put("photo", atlasPhoto).put("atlas", atlas);
+        state.put("atlas-work", atlasWork);
+        java.net.URI atlasPage = java.net.URI.create("https://v.m.chenzhongtech.com/fw/photo/test?shareObjectId=5254856551762898964");
+        VideoInfo images = Kuaishou.parsePage("window.INIT_STATE = " + state, atlasPage);
+        check(images.variants.isEmpty() && images.images.size() == 2 && !images.hasMotion(),
+            "Atlas uses its published gallery instead of a single cover or unrelated entries");
+        check(images.images.get(0).position == 1 && images.images.get(1).position == 4,
+            "Atlas retains the order and original indices of allowed images");
+        check(images.images.get(0).urls.size() == 2
+            && images.cover.equals("https://p2.a.yximgs.com/ufile/atlas/first.jpg?key=keep")
+            && images.images.get(0).urls.get(1).equals("https://p23.a.yximgs.com/ufile/atlas/first.jpg?key=keep"),
+            "Atlas retains query and distinct platform CDN backups");
+        atlasPhoto.put("photoType", "VERTICAL_ATLAS").put("ext_params", new JSONObject().put("atlas", atlas));
+        atlasWork.remove("atlas");
+        images = Kuaishou.parsePage("window.INIT_STATE = " + state, atlasPage);
+        check(images.images.size() == 2, "Vertical atlas reads the gallery from photo ext_params");
+
+        JSONObject single = new JSONObject().put("photoId", "5191524633943843517")
+            .put("photoType", "SINGLE_PICTURE").put("coverUrls", covers)
+            .put("webpCoverUrls", new JSONArray()
+                .put(new JSONObject().put("url", "https://p2.a.yximgs.com/cover.jpg"))
+                .put(new JSONObject().put("url", "https://p23.a.yximgs.com/cover.webp")))
+            .put("mainMvUrls", new JSONArray());
+        JSONObject soundtrack = new JSONObject().put("music", "/ufile/atlas/sound.m4a");
+        JSONObject singleWork = new JSONObject().put("result", 1).put("photo", single).put("single", soundtrack);
+        state.put("single-work", singleWork);
+        java.net.URI singlePage = java.net.URI.create("https://v.m.chenzhongtech.com/fw/photo/test?shareObjectId=5191524633943843517");
+        VideoInfo still = Kuaishou.parsePage("window.INIT_STATE = " + state, singlePage);
+        check(still.images.size() == 1 && still.images.get(0).urls.size() == 2 && !still.hasMotion(),
+            "A single picture with separate music remains a single image with CDN backups");
+        check(still.qualityMessage.contains("未提供动态画面"), "Single picture reports unavailable motion");
+
+        single.put("mainMvUrls", new JSONArray()
+            .put(new JSONObject().put("url", "https://v1.kwaicdn.com/not-video.m4a"))
+            .put(new JSONObject().put("url", "https://v1.kwaicdn.com/marked.mp4?watermark=1"))
+            .put(new JSONObject().put("url", "https://kwaicdn.com.example.org/foreign.mp4"))
+            .put(new JSONObject().put("url", "https://v1.kwaicdn.com/motion.mp4?pkey=keep")));
+        VideoInfo live = Kuaishou.parsePage("window.INIT_STATE = " + state, singlePage);
+        check(live.hasMotion() && live.images.size() == 2 && live.variants.isEmpty(),
+            "Single picture with a published direct MP4 saves both media items as a gallery");
+        check(live.images.get(0).position == 1 && live.images.get(1).position == 1
+            && live.images.get(1).urls.size() == 1
+            && live.images.get(1).urls.get(0).endsWith("motion.mp4?pkey=keep"),
+            "Motion is paired with the original photo and uses only the allowed MP4 resource");
     }
 
     private static void checkWeChatChannels() throws Exception {

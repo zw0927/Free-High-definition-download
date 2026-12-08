@@ -178,7 +178,7 @@ public final class DesktopApp extends JFrame {
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 27));
         brand.setForeground(GREEN);
         heading.add(brand, BorderLayout.WEST);
-        heading.add(new JLabel("WINDOWS  /  1.3.0", JLabel.RIGHT), BorderLayout.EAST);
+        heading.add(new JLabel("WINDOWS  /  1.3.1", JLabel.RIGHT), BorderLayout.EAST);
         content.add(heading);
         content.add(Box.createVerticalStrut(22));
         content.add(new JLabel("分享链接 / 文章口令"));

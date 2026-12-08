@@ -1,6 +1,7 @@
 package cn.dousave.app;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -19,7 +20,7 @@ final class Kuaishou {
 
     static VideoInfo resolve(String link) throws Exception {
         HashMap<String, String> headers = new HashMap<>();
-        // The mobile share page publishes the video manifest in its initial state.
+        // The mobile share page publishes the work's media in its initial state.
         headers.put("User-Agent", MOBILE_AGENT);
         HttpClient.Response response = new HttpClient().request(link, "GET", "", "", headers);
         URI page = URI.create(response.url);
@@ -36,11 +37,13 @@ final class Kuaishou {
         } catch (JSONException error) {
             throw new IllegalArgumentException("快手分享页返回了无法读取的作品数据");
         }
-        JSONObject photo = findPhoto(state, page);
-        if (photo == null || !photo.optString("photoType").equals("VIDEO")) {
-            throw new IllegalArgumentException("快手分享页未提供可保存的视频，请检查链接是否为公开视频作品");
+        JSONObject work = findWork(state, page);
+        if (work == null) {
+            throw new IllegalArgumentException("快手分享页未提供与链接匹配的公开作品");
         }
 
+        JSONObject photo = work.getJSONObject("photo");
+        String photoType = photo.optString("photoType");
         VideoInfo info = new VideoInfo();
         info.platform = "快手";
         info.id = photo.optString("photoId");
@@ -48,10 +51,21 @@ final class Kuaishou {
         info.duration = photo.optLong("duration");
         info.description = photo.optString("caption");
         info.title = info.description.trim();
+        info.referer = "https://" + page.getHost() + "/";
+        if (photoType.equals("HORIZONTAL_ATLAS") || photoType.equals("VERTICAL_ATLAS")) {
+            addAtlas(info, work, photo);
+            return info;
+        }
+        if (photoType.equals("SINGLE_PICTURE")) {
+            addSinglePicture(info, photo);
+            return info;
+        }
+        if (!photoType.equals("VIDEO")) {
+            throw new IllegalArgumentException("暂不支持此快手作品类型");
+        }
         if (info.title.isEmpty()) {
             info.title = "快手视频";
         }
-        info.referer = "https://" + page.getHost() + "/";
         info.cover = findCover(photo.optJSONArray("coverUrls"));
 
         JSONObject manifest = photo.optJSONObject("manifest");
@@ -88,7 +102,7 @@ final class Kuaishou {
         return info;
     }
 
-    private static JSONObject findPhoto(JSONObject state, URI page) {
+    private static JSONObject findWork(JSONObject state, URI page) {
         String requestedId = "";
         String query = page.getRawQuery();
         if (query != null) {
@@ -98,8 +112,8 @@ final class Kuaishou {
                 }
             }
         }
-        JSONObject onlyPhoto = null;
-        int photoCount = 0;
+        JSONObject onlyWork = null;
+        int workCount = 0;
         Iterator<String> keys = state.keys();
         while (keys.hasNext()) {
             JSONObject section = state.optJSONObject(keys.next());
@@ -111,15 +125,107 @@ final class Kuaishou {
                 continue;
             }
             if (photo.optString("photoId").equals(requestedId)) {
-                return photo;
+                return section;
             }
-            onlyPhoto = photo;
-            photoCount += 1;
+            onlyWork = section;
+            workCount += 1;
         }
-        if (requestedId.isEmpty() && photoCount == 1) {
-            return onlyPhoto;
+        if (requestedId.isEmpty() && workCount == 1) {
+            return onlyWork;
         }
         return null;
+    }
+
+    private static void addAtlas(VideoInfo info, JSONObject work, JSONObject photo) {
+        JSONObject atlas = work.optJSONObject("atlas");
+        if (atlas == null) {
+            JSONObject extra = photo.optJSONObject("ext_params");
+            if (extra != null) {
+                atlas = extra.optJSONObject("atlas");
+            }
+        }
+        if (atlas != null) {
+            JSONArray paths = atlas.optJSONArray("list");
+            ArrayList<String> hosts = new ArrayList<>();
+            JSONArray cdnList = atlas.optJSONArray("cdnList");
+            if (cdnList != null) {
+                for (int index = 0; index < cdnList.length(); index++) {
+                    JSONObject cdn = cdnList.optJSONObject(index);
+                    if (cdn != null) {
+                        addImageHost(hosts, cdn.optString("cdn"));
+                    }
+                }
+            }
+            JSONArray legacyHosts = atlas.optJSONArray("cdn");
+            if (legacyHosts != null) {
+                for (int index = 0; index < legacyHosts.length(); index++) {
+                    addImageHost(hosts, legacyHosts.optString(index));
+                }
+            }
+            if (paths != null) {
+                for (int index = 0; index < paths.length(); index++) {
+                    String path = paths.optString(index);
+                    ArrayList<String> urls = new ArrayList<>();
+                    if (path.startsWith("/") && !path.startsWith("//")) {
+                        for (String host : hosts) {
+                            VideoInfo.addUnmarkedUrl(urls, mediaUrl("https://" + host + path, true));
+                        }
+                    } else {
+                        VideoInfo.addUnmarkedUrl(urls, mediaUrl(path, true));
+                    }
+                    if (!urls.isEmpty()) {
+                        info.addStillImage(urls, index + 1);
+                    }
+                }
+            }
+        }
+        if (info.images.isEmpty()) {
+            throw new IllegalArgumentException("快手分享页未提供可保存的图集原图");
+        }
+        if (info.title.isEmpty()) {
+            info.title = "快手图集";
+        }
+        info.cover = info.images.get(0).urls.get(0);
+    }
+
+    private static void addImageHost(ArrayList<String> hosts, String host) {
+        if (host.matches("[A-Za-z0-9.-]+") && NetworkPolicy.isKuaishouImageHost(host) && !hosts.contains(host)) {
+            hosts.add(host);
+        }
+    }
+
+    private static void addSinglePicture(VideoInfo info, JSONObject photo) {
+        ArrayList<String> stillUrls = new ArrayList<>();
+        addMediaUrls(stillUrls, photo.optJSONArray("coverUrls"), true);
+        addMediaUrls(stillUrls, photo.optJSONArray("webpCoverUrls"), true);
+        if (stillUrls.isEmpty()) {
+            throw new IllegalArgumentException("快手分享页未提供可保存的图片");
+        }
+        if (info.title.isEmpty()) {
+            info.title = "快手图片";
+        }
+        info.cover = stillUrls.get(0);
+        info.addStillImage(stillUrls, 1);
+
+        ArrayList<String> motionUrls = new ArrayList<>();
+        addMediaUrls(motionUrls, photo.optJSONArray("mainMvUrls"), false);
+        if (!motionUrls.isEmpty()) {
+            info.addMotion(motionUrls, 1);
+        } else {
+            info.qualityMessage = "可保存静态图片，快手分享页未提供动态画面";
+        }
+    }
+
+    private static void addMediaUrls(ArrayList<String> urls, JSONArray sources, boolean image) {
+        if (sources == null) {
+            return;
+        }
+        for (int index = 0; index < sources.length(); index++) {
+            JSONObject source = sources.optJSONObject(index);
+            if (source != null && !source.optBoolean("hasWatermark") && source.optInt("hasWatermark") == 0) {
+                VideoInfo.addUnmarkedUrl(urls, mediaUrl(source.optString("url"), image));
+            }
+        }
     }
 
     private static String findCover(JSONArray covers) {

@@ -1,5 +1,11 @@
 # 本轮修改文件
 
+## v1.3.1 快手图片保存
+
+- `Kuaishou.java` 和 `tests/CoreTest.java` 支持快手单图、图集和公开实况 MP4，并补充回归用例。
+- `AndroidManifest.xml`、`build.ps1`、`desktop/build.ps1`、`DesktopApp.java` 和发布脚本同步版本。Android versionCode 为 9。
+- `README.md`、`desktop/README.txt`、`docs/RELEASE_NOTES.md` 和 `VALIDATION.md` 更新功能范围与验证结果。
+
 ## v1.3.0 正式版
 
 - `README.md` 和 `docs/RELEASE_NOTES.md` 标注安装包发布状态和正式 APK 的升级要求。

@@ -1,4 +1,4 @@
-Free HD Download / 无水印下载 1.3.0
+Free HD Download / 无水印下载 1.3.1
 
 Windows 10/11 x64. Extract the entire ZIP, then run FreeHDDownload.exe.
 Keep the app and runtime folders next to the EXE. No Java installation required.
@@ -18,7 +18,8 @@ B站高清：点击“B站登录”，使用手机B站扫码确认，应用会�
 微信视频号：点击“视频号登录”，在腾讯元宝页面登录后点“完成元宝登录”，
 再粘贴 weixin.qq.com/sph/ 分享链接。登录状态保存在本机，可从同一入口清除。
 视频号登录使用系统的 Microsoft Edge WebView2 Runtime。
-快手：粘贴 v.kuaishou.com 公共视频分享链接即可解析，无需登录。
+快手支持 v.kuaishou.com 公开视频、单张图片和图集，无需登录。
+快手分享页提供动态 MP4 时，同时保存静态照片和 MP4。
 小红书图片使用原图源，不使用带平台水印的H5展示图。
 小红书、抖音实况图同时保存静态照片和同序号动态 MP4；没有音轨的 MP4 保留静音并提示。
 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF 按原格式保存。
@@ -32,7 +33,8 @@ The app retains the session locally. Click B站已登录 to sign out.
 For WeChat Channels, click 视频号登录, sign in on Tencent Yuanbao,
 and click 完成元宝登录. Paste the weixin.qq.com/sph/ share link. The Windows
 login window uses the Microsoft Edge WebView2 Runtime.
-Public Kuaishou links from v.kuaishou.com work without sign-in.
+Public Kuaishou video, single-image and gallery links work without sign-in.
+The app saves the still image and motion MP4 when the share page supplies both.
 Xiaohongshu images use original sources instead of H5 display images.
 Embedded watermarks are not removed. Available resolution depends on the source.
 

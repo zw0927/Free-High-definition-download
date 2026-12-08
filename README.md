@@ -18,7 +18,7 @@ Save supported public content from Douyin, Xiaohongshu, Bilibili, WeChat Channel
 
 ### 下载与安装
 
-微信视频号和快手均可在 [v1.3.0 正式版](https://github.com/zw0927/Free-High-definition-download/releases/tag/v1.3.0) 使用。
+[下载最新正式版](https://github.com/zw0927/Free-High-definition-download/releases/latest)。v1.3.1 新增快手单图和图集保存。
 
 | 设备 | 安装包 | 使用方式 |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 - 图片依据文件签名识别 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF，按原格式保存。
 - B站：普通 BV / av / b23.tv 链接和分P，本地合并视频与音频。
 - B站登录：Windows 扫码，Android 官方登录页；保留本机登录状态后获取账号可用画质。小红书图片使用原图 CDN，避免下载带平台水印的 H5 展示图。
-- 快手：粘贴 `v.kuaishou.com` 视频短链或完整分享文案，无需登录。可保存网页提供的 MP4、封面和文案。
+- 快手支持公开视频、单图、图集和文案，无需登录。图片按原顺序保存，分享页提供实况 MP4 时与照片配对保存。
 - 选择实际可用的画质，不放大低清视频冒充高清。
 - 复制文案、保存 UTF-8 TXT；文章 TXT 保留 Markdown 的标题、段落和链接。
 - Android 保存视频和图片到公共相册；Windows 可选择保存目录。
@@ -72,7 +72,7 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 | 小红书 | 含完整访问参数的公开分享内容；图片使用原图 CDN | 保留 `xsec_token`；原图失败时不退回带平台水印的 H5 展示图；实况字段可能随平台页面变更 |
 | B站 | 公开普通视频、分P、账号可用画质及音视频合并 | 高清可能需要登录或相应会员权限；不能移除源画面里的账号和 bilibili 标识 |
 | 微信视频号 | 元宝登录后可获取的腾讯 MP4 播放源 | 画质以服务返回为准 |
-| 快手 | 公开分享页提供的 MP4、封面和文案 | 分享页可用画质因作品而异 |
+| 快手 | 公开分享页提供的视频、单图、图集和文案 | 实况动态取决于分享页提供的媒体源 |
 
 不支持绕过付费、会员、DRM 或私密访问限制。不对视频或图片做裁剪、模糊、画面修复或重编码去水印。请仅下载有权保存的内容，转载和商用前取得授权。
 
@@ -132,7 +132,7 @@ Android 编译、对齐和签名检查通过；尚未完成真机安装、相册
 
 ### Download and Install
 
-The [v1.3.0 stable release](https://github.com/zw0927/Free-High-definition-download/releases/tag/v1.3.0) supports both WeChat Channels and Kuaishou.
+[Download the latest stable release](https://github.com/zw0927/Free-High-definition-download/releases/latest). Version 1.3.1 adds Kuaishou single-image and gallery downloads.
 
 | Platform | Package | Installation |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ Keep the `app` and `runtime` folders beside the EXE. Windows builds are unsigned
 - Identify and preserve JPEG, PNG, GIF, WebP, HEIC, HEIF and AVIF files by their signatures.
 - Bilibili ordinary BV / av / b23.tv links, multipart selection and local audio/video muxing.
 - Version 1.2.2 adds optional Bilibili login for account-accessible quality and original Xiaohongshu image CDN sources instead of watermarked H5 display images.
-- Kuaishou public videos from `v.kuaishou.com` links or full share messages. Save the MP4, cover and caption supplied by the page without signing in.
+- Save public Kuaishou videos, single images, galleries and captions without signing in. Images keep their original order, and motion MP4 clips are saved alongside the corresponding photos when supplied by the share page.
 - Select available resolution, save media locally, copy captions and export UTF-8 TXT.
 - Choose a Windows destination or use Android's public gallery; manage history and cancel transfers.
 
