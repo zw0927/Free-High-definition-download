@@ -1,5 +1,9 @@
 # 本轮修改文件
 
+## v1.3.0 正式版准备
+
+- `README.md` 和 `docs/RELEASE_NOTES.md` 标注安装包发布状态和正式 APK 的升级要求。
+
 ## 1.3.0 微信视频号与快手
 
 - 共用解析与访问规则：`Kuaishou.java`、`WeChatChannels.java`、`ShareLink.java`、`VideoResolver.java`、`NetworkPolicy.java`、`HttpClient.java`。

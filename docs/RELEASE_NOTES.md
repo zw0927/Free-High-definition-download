@@ -1,18 +1,18 @@
-## v1.3.0 Preview
+## v1.3.0
 
 ### 中文
 
 - Android 和 Windows 新增微信视频号。点击“视频号登录”，在腾讯元宝登录后粘贴 `weixin.qq.com/sph/` 链接。两端各自保留登录状态。
 - 两端新增快手公开视频。直接粘贴 `v.kuaishou.com` 短链或完整分享文案，可保存公开网页提供的 MP4、封面和文案。实测样例提供 720p，H.264 档为 60 fps，带 AAC 双声道音轨。
-- Android 试装 APK 与正式版并存，使用独立的应用 ID、签名和下载记录。Windows ZIP 完整解压后运行 `FreeHDDownload.exe`。微信视频号登录窗口使用 Microsoft Edge WebView2 Runtime。
-- 下载附件包含 Android 试装 APK、Windows ZIP、源码 ZIP 与 `SHA256SUMS.txt`。
+- 正式 APK 使用原应用 ID `cn.dousave.app` 与原发行签名，可覆盖升级 v1.2.4。Windows ZIP 完整解压后运行 `FreeHDDownload.exe`。微信视频号登录窗口使用 Microsoft Edge WebView2 Runtime。
+- 正式发行附件包含 Android APK、Windows ZIP、源码 ZIP 与 `SHA256SUMS.txt`。
 
 ### English
 
 - Added WeChat Channels on Android and Windows. Click `视频号登录`, sign in to Tencent Yuanbao and paste a `weixin.qq.com/sph/` link. Each device keeps its own session.
 - Added public Kuaishou videos on both platforms. Paste a `v.kuaishou.com` link or the complete share message. Save the MP4, cover and caption supplied by the page. The tested post offered 720p, with an H.264 option at 60 fps and stereo AAC.
-- The Android preview installs alongside the stable app and keeps separate history. Extract the Windows ZIP and run `FreeHDDownload.exe`. WeChat Channels login on Windows uses the Microsoft Edge WebView2 Runtime.
-- Assets include the Android preview APK, Windows ZIP, source ZIP and `SHA256SUMS.txt`.
+- The stable APK retains the original app ID `cn.dousave.app` and release signing key for upgrades from v1.2.4. Extract the Windows ZIP and run `FreeHDDownload.exe`. WeChat Channels login on Windows uses the Microsoft Edge WebView2 Runtime.
+- Stable release assets include the Android APK, Windows ZIP, source ZIP and `SHA256SUMS.txt`.
 
 ---
 
