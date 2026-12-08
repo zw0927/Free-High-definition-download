@@ -9,6 +9,7 @@ public final class ShareLink {
     private static final Pattern VIDEO = Pattern.compile("/(?:share/video|share/note|share/article|video|note|article)/(\\d{10,25})(?:[/?.#]|$)");
     private static final Pattern MODAL = Pattern.compile("(?:[?&])modal_id=(\\d{10,25})(?:[&#]|$)");
     private static final Pattern COMMAND = Pattern.compile("[︽︾ŠπωΔ▽ΨΦÑÊÄΘη￠%#$^]{1,2}([A-Za-z0-9]{11,16})[︽︾ŠπωΔ▽ΨΦÑÊÄΘη￠%#$^]{1,2}");
+    private static final Pattern CHANNELS_PATH = Pattern.compile("/sph/([A-Za-z0-9]{1,64})/?");
 
     private ShareLink() {}
 
@@ -49,7 +50,14 @@ public final class ShareLink {
             try {
                 URI uri = URI.create(candidate);
                 if (isSupportedHost(uri.getHost()) && uri.getUserInfo() == null && uri.getPort() == -1) {
-                    if (candidate.startsWith("http://")) {
+                    if ("weixin.qq.com".equalsIgnoreCase(uri.getHost())) {
+                        Matcher path = CHANNELS_PATH.matcher(uri.getPath());
+                        if (path.matches()) {
+                            return "https://weixin.qq.com/sph/" + path.group(1);
+                        }
+                        continue;
+                    }
+                    if ("http".equalsIgnoreCase(uri.getScheme())) {
                         candidate = "https://" + candidate.substring(7);
                     }
                     return candidate;
@@ -58,7 +66,7 @@ public final class ShareLink {
                 // Continue searching when a share message contains an unrelated malformed link.
             }
         }
-        throw new IllegalArgumentException("请粘贴抖音、小红书或B站的完整分享链接");
+        throw new IllegalArgumentException("请粘贴抖音、小红书、B站或微信视频号的完整分享链接");
     }
 
     public static boolean isDouyin(String host) {
@@ -84,7 +92,7 @@ public final class ShareLink {
 
     public static boolean isSupportedHost(String host) {
         return isDouyin(host) || belongs(host, "xiaohongshu.com") || belongs(host, "xhslink.com") || belongs(host, "xhslink.cn")
-            || belongs(host, "bilibili.com") || belongs(host, "b23.tv");
+            || belongs(host, "bilibili.com") || belongs(host, "b23.tv") || "weixin.qq.com".equalsIgnoreCase(host);
     }
 
     public static boolean belongs(String host, String domain) {
@@ -100,6 +108,9 @@ public final class ShareLink {
             return "抖音";
         }
         String host = URI.create(url).getHost();
+        if ("weixin.qq.com".equalsIgnoreCase(host)) {
+            return "微信视频号";
+        }
         if (isDouyin(host)) {
             return "抖音";
         }

@@ -35,6 +35,11 @@ public final class HttpClient {
     }
 
     public Response request(String url, String method, String body, String referer, Map<String, String> headers) throws Exception {
+        return request(url, method, body, referer, headers, true);
+    }
+
+    public Response request(String url, String method, String body, String referer, Map<String, String> headers,
+                            boolean followRedirects) throws Exception {
         URL next = new URL(url);
         String initialHost = next.getHost();
         for (int redirect = 0; redirect < 8; redirect++) {
@@ -75,6 +80,13 @@ public final class HttpClient {
                 int code = connection.getResponseCode();
                 cookies.put(next.toURI(), connection.getHeaderFields());
                 if (code >= 300 && code < 400) {
+                    if (!followRedirects) {
+                        Response response = new Response();
+                        response.code = code;
+                        response.url = next.toString();
+                        response.body = "";
+                        return response;
+                    }
                     String location = connection.getHeaderField("Location");
                     if (location == null) {
                         throw new Exception("分享链接跳转无效");

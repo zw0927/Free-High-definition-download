@@ -137,7 +137,7 @@ public final class MainActivity extends Activity {
         input.setTextSize(15);
         input.setTextColor(INK);
         input.setHintTextColor(MUTED);
-        input.setHint("粘贴抖音、小红书、B站链接或分享文案");
+        input.setHint("粘贴抖音、小红书、B站或微信视频号分享链接");
         input.setGravity(Gravity.TOP);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setMinLines(3);
@@ -218,7 +218,7 @@ public final class MainActivity extends Activity {
                             @Override
                             public void onClick(android.content.DialogInterface dialog, int choice) {
                                 getSharedPreferences("bili_account", MODE_PRIVATE).edit().clear().apply();
-                                android.webkit.CookieManager.getInstance().removeAllCookies(null);
+                                WebLoginCookies.clear("bilibili.com", "https://www.bilibili.com/", "https://passport.bilibili.com/");
                                 updateBiliAccount();
                                 scheduleResolve();
                                 if (choice == 0) {
@@ -233,6 +233,14 @@ public final class MainActivity extends Activity {
         });
         root.addView(biliAccount, new LinearLayout.LayoutParams(-1, dp(46)));
         updateBiliAccount();
+        Button yuanbaoAccount = button("视频号登录", false);
+        yuanbaoAccount.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                manageYuanbaoAccount();
+            }
+        });
+        root.addView(yuanbaoAccount, new LinearLayout.LayoutParams(-1, dp(46)));
 
         result = column();
         result.setVisibility(View.GONE);
@@ -432,6 +440,11 @@ public final class MainActivity extends Activity {
         analyze.setText("正在解析…");
         status.setText("正在读取" + ShareLink.platform(link) + "作品");
         transfer.setText("");
+        String yuanbaoCookie = "";
+        if (ShareLink.platform(link).equals("微信视频号")) {
+            yuanbaoCookie = YuanbaoLoginActivity.cookie();
+        }
+        final String channelsSession = yuanbaoCookie;
         android.view.inputmethod.InputMethodManager keyboard = getSystemService(android.view.inputmethod.InputMethodManager.class);
         keyboard.hideSoftInputFromWindow(input.getWindowToken(), 0);
         pendingRequest = worker.submit(new Runnable() {
@@ -439,7 +452,7 @@ public final class MainActivity extends Activity {
             public void run() {
                 try {
                     String cookie = getSharedPreferences("bili_account", MODE_PRIVATE).getString("cookie", "");
-                    VideoInfo parsed = new VideoResolver(cookie).resolve(link);
+                    VideoInfo parsed = new VideoResolver(cookie).resolve(link, channelsSession);
                     handler.post(new Runnable() {
                         @Override
                         public void run() {
@@ -478,6 +491,30 @@ public final class MainActivity extends Activity {
             }
         }, 60000);
     }
+
+    private void manageYuanbaoAccount() {
+        if (downloading || resolving) {
+            toast("请等待当前任务完成");
+            return;
+        }
+        if (!WeChatChannels.hasSession(YuanbaoLoginActivity.cookie())) {
+            startActivityForResult(new Intent(this, YuanbaoLoginActivity.class), YuanbaoLoginActivity.REQUEST_LOGIN);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("视频号登录")
+            .setItems(new String[] {"重新登录", "清除本机登录"}, new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(android.content.DialogInterface dialog, int choice) {
+                    YuanbaoLoginActivity.clearSession();
+                    if (choice == 0) {
+                        startActivityForResult(new Intent(MainActivity.this, YuanbaoLoginActivity.class), YuanbaoLoginActivity.REQUEST_LOGIN);
+                    } else {
+                        toast("已清除本机腾讯元宝登录");
+                    }
+                }
+            }).show();
+    }
+
     private void showVideo(VideoInfo parsed, int token) {
         video = parsed;
         resolving = false;
@@ -617,6 +654,16 @@ public final class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == YuanbaoLoginActivity.REQUEST_LOGIN && resultCode == RESULT_OK) {
+            try {
+                String current = ShareLink.parseInput(input.getText().toString());
+                if (ShareLink.platform(current).equals("微信视频号")) {
+                    resolve();
+                }
+            } catch (IllegalArgumentException ignored) {
+                toast("元宝登录已保存，可以粘贴视频号分享链接");
+            }
+        }
         if (requestCode == 31 && resultCode == RESULT_OK && data != null && data.getData() != null) {
             String textToSave = pendingText;
             Uri target = data.getData();

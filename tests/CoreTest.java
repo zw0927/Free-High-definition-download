@@ -20,6 +20,7 @@ public final class CoreTest {
             rejected = true;
         }
         check(rejected, "Reject unrelated URL");
+        checkWeChatChannels();
 
         String fixture = new String(Files.readAllBytes(Paths.get(arguments[0])), StandardCharsets.UTF_8);
         VideoInfo video = VideoInfo.parse(fixture, "7708260643380177914");
@@ -242,6 +243,52 @@ public final class CoreTest {
         }
         check(rejected, "Reject summary-only article instead of claiming full text");
         System.out.println("All core checks passed. Best source: " + video.variants.get(0).label());
+    }
+
+    private static void checkWeChatChannels() throws Exception {
+        String link = "https://weixin.qq.com/sph/AuIHLVj5Q7";
+        String extracted = ShareLink.extract("分享 " + link + "/?from=share。");
+        check(link.equals(extracted) && ShareLink.platform(extracted).equals("微信视频号"), "Extract Channels share link");
+        check(!WeChatChannels.hasSession("hy_user=user") && !WeChatChannels.hasSession("hy_user=user; hy_token=token\r\n"),
+            "Missing or invalid Yuanbao session");
+        check(WeChatChannels.hasSession("hy_user=user; hy_token=token"), "Recognize complete Yuanbao session");
+        boolean rejected = false;
+        try {
+            new VideoResolver().resolve(link);
+        } catch (IllegalArgumentException expected) {
+            rejected = expected.getMessage().contains("视频号登录");
+        }
+        check(rejected, "Unauthenticated Channels link prompts login");
+        String[] playback = WeChatChannels.playbackParameters(
+            "https://channels.weixin.qq.com/finder-preview/pages/feed?token=a%2Bb%3D&eid=video%2F1");
+        check(playback[0].equals("a+b=") && playback[1].equals("video/1"), "Preserve returned playback token and ID");
+        rejected = false;
+        try {
+            WeChatChannels.playbackParameters("https://channels.weixin.qq.com.example/feed?token=a&eid=b");
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "Reject untrusted playback URL");
+        JSONObject feed = new JSONObject().put("description", "Channels clip")
+            .put("videoUrl", "https://finder.video.qq.com/marked.mp4").put("hasWatermark", true)
+            .put("h264VideoInfo", new JSONObject().put("videoUrl", "https://finder.video.qq.com/720.mp4")
+                .put("width", 720).put("height", 1280))
+            .put("h265VideoInfo", new JSONObject().put("videoUrl", "https://finder.video.qq.com/1080.mp4")
+                .put("width", 1080).put("height", 1920));
+        JSONObject reply = new JSONObject().put("errCode", 0)
+            .put("data", new JSONObject().put("feedInfo", feed).put("authorInfo", new JSONObject().put("nickname", "Creator")));
+        VideoInfo video = WeChatChannels.parseFeed(reply, "AuIHLVj5Q7");
+        check(video.variants.size() == 2 && video.variants.get(0).width == 1080 && video.variants.get(0).hevc
+            && video.author.equals("Creator"), "Channels excludes marked source and orders quality");
+        feed.getJSONObject("h264VideoInfo").put("encFlag", 1);
+        feed.getJSONObject("h265VideoInfo").put("videoUrl", "https://finder.video.qq.com.example/1080.mp4");
+        rejected = false;
+        try {
+            WeChatChannels.parseFeed(reply, "AuIHLVj5Q7");
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "Channels rejects encrypted and untrusted sources");
     }
 
     private static void check(boolean condition, String message) {

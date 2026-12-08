@@ -1,5 +1,6 @@
 package cn.dousave.desktop;
 
+import cn.dousave.app.ShareLink;
 import cn.dousave.app.VideoInfo;
 import cn.dousave.app.VideoResolver;
 import java.awt.BorderLayout;
@@ -67,6 +68,7 @@ public final class DesktopApp extends JFrame {
     private final JButton imageButton = button("保存图片", true);
     private final JButton cancelButton = button("取消", false);
     private final JButton biliAccount = button("B站登录", false);
+    private final JButton yuanbaoAccount = button("视频号登录", false);
     private BiliLoginDialog loginDialog;
     private final JPanel result = new JPanel();
     private final JProgressBar progress = new JProgressBar();
@@ -176,7 +178,7 @@ public final class DesktopApp extends JFrame {
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 27));
         brand.setForeground(GREEN);
         heading.add(brand, BorderLayout.WEST);
-        heading.add(new JLabel("WINDOWS  /  1.2.4", JLabel.RIGHT), BorderLayout.EAST);
+        heading.add(new JLabel("WINDOWS  /  1.3.0", JLabel.RIGHT), BorderLayout.EAST);
         content.add(heading);
         content.add(Box.createVerticalStrut(22));
         content.add(new JLabel("分享链接 / 文章口令"));
@@ -185,7 +187,7 @@ public final class DesktopApp extends JFrame {
         input.setWrapStyleWord(true);
         input.setMargin(new Insets(12, 12, 12, 12));
         input.setName("shareInput");
-        input.setToolTipText("粘贴抖音、小红书、B站完整分享内容");
+        input.setToolTipText("粘贴抖音、小红书、B站或微信视频号的完整分享内容");
         content.add(new JScrollPane(input));
         JPanel actions = flow();
         JButton paste = button("粘贴", false);
@@ -212,6 +214,8 @@ public final class DesktopApp extends JFrame {
         biliAccount.addActionListener(event -> manageBiliAccount());
         updateBiliAccount();
         actions.add(biliAccount);
+        yuanbaoAccount.addActionListener(event -> manageYuanbaoAccount());
+        actions.add(yuanbaoAccount);
         content.add(actions);
         directory.setEditable(false);
         directory.setText(settings.getProperty("directory", Paths.get(System.getProperty("user.home"), "Downloads", "无水印下载").toString()));
@@ -331,7 +335,7 @@ public final class DesktopApp extends JFrame {
         files.add(open);
         files.add(folder);
         content.add(files);
-        JLabel footer = new JLabel("抖音 · 小红书 · B站     /     Free HD Download · 开源桌面版");
+        JLabel footer = new JLabel("抖音 · 小红书 · B站 · 微信视频号     /     Free HD Download · 开源桌面版");
         footer.setForeground(new Color(105, 115, 124));
         content.add(footer);
         for (java.awt.Component component : content.getComponents()) {
@@ -391,7 +395,7 @@ public final class DesktopApp extends JFrame {
     }
 
     private void resolve() {
-        if (downloading || input.getText().trim().isEmpty()) {
+        if (downloading || !yuanbaoAccount.isEnabled() || input.getText().trim().isEmpty()) {
             return;
         }
         debounce.stop();
@@ -409,7 +413,12 @@ public final class DesktopApp extends JFrame {
         status.setText("正在解析作品…");
         task = worker.submit(() -> {
             try {
-                VideoInfo parsed = new VideoResolver(cookie).resolve(share);
+                String link = ShareLink.parseInput(share);
+                String channelsSession = "";
+                if (ShareLink.platform(link).equals("微信视频号")) {
+                    channelsSession = YuanbaoBrowser.session(dataDirectory);
+                }
+                VideoInfo parsed = new VideoResolver(cookie).resolve(link, channelsSession);
                 SwingUtilities.invokeLater(() -> {
                     if (generation != token) {
                         return;
@@ -527,6 +536,56 @@ public final class DesktopApp extends JFrame {
         if (!settings.getProperty("biliCookie", "").isEmpty()) {
             biliAccount.setText("B站已登录");
         }
+    }
+
+    private void manageYuanbaoAccount() {
+        if (busy) {
+            message("请等待当前任务完成");
+            return;
+        }
+        Object[] options = new Object[] {"打开元宝登录", "清除本机登录", "取消"};
+        int choice = JOptionPane.showOptionDialog(this, "视频号使用本机的腾讯元宝登录状态。", "视频号登录",
+            JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+        if (choice != 0 && choice != 1) {
+            return;
+        }
+        String command = "login";
+        if (choice == 1) {
+            command = "clear";
+        }
+        String action = command;
+        yuanbaoAccount.setEnabled(false);
+        worker.execute(() -> {
+            try {
+                boolean completed = YuanbaoBrowser.manage(dataDirectory, action);
+                SwingUtilities.invokeLater(() -> {
+                    yuanbaoAccount.setEnabled(true);
+                    if (!completed || !isDisplayable()) {
+                        return;
+                    }
+                    if (action.equals("clear")) {
+                        status.setText("已清除本机腾讯元宝登录");
+                    } else {
+                        status.setText("元宝登录已保存，可以粘贴视频号分享链接");
+                        try {
+                            String current = ShareLink.parseInput(input.getText());
+                            if (ShareLink.platform(current).equals("微信视频号")) {
+                                resolve();
+                            }
+                        } catch (IllegalArgumentException ignored) {
+                            // The current input need not contain a share link.
+                        }
+                    }
+                });
+            } catch (Exception error) {
+                SwingUtilities.invokeLater(() -> {
+                    yuanbaoAccount.setEnabled(true);
+                    if (isDisplayable()) {
+                        message(error.getMessage());
+                    }
+                });
+            }
+        });
     }
 
     private void manageBiliAccount() {

@@ -25,6 +25,10 @@ public final class VideoResolver {
     }
 
     public VideoInfo resolve(String text) throws Exception {
+        return resolve(text, "");
+    }
+
+    public VideoInfo resolve(String text, String yuanbaoCookie) throws Exception {
         String link = ShareLink.parseInput(text);
         String command = ShareLink.commandCode(link);
         if (!command.isEmpty()) {
@@ -36,6 +40,8 @@ public final class VideoResolver {
             result = douyin(link);
         } else if (platform.equals("小红书")) {
             result = xiaohongshu(link);
+        } else if (platform.equals("微信视频号")) {
+            result = WeChatChannels.resolve(http, link, yuanbaoCookie);
         } else {
             result = bilibili(link);
         }

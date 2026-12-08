@@ -17,6 +17,14 @@ public final class NetworkPolicy {
             && url.getPath().equals("/api/douyin/resolve")) {
             allowed = true;
         }
+        if (!media && host.equalsIgnoreCase("yuanbao.tencent.com")
+            && url.getPath().equals("/api/weixin/get_parse_result")) {
+            allowed = true;
+        }
+        if (!media && host.equalsIgnoreCase("channels.weixin.qq.com")
+            && url.getPath().equals("/finder-preview/api/feed/get_feed_info")) {
+            allowed = true;
+        }
         if (media) {
             allowed = allowed || ShareLink.belongs(host, "douyinvod.com") || ShareLink.belongs(host, "douyinstatic.com")
                 || ShareLink.belongs(host, "bytecdn.cn") || ShareLink.belongs(host, "ibytedtos.com")
@@ -25,7 +33,8 @@ public final class NetworkPolicy {
                 || ShareLink.belongs(host, "hdslb.com") || ShareLink.belongs(host, "bilivideo.com")
                 || ShareLink.belongs(host, "bilivideo.cn") || ShareLink.belongs(host, "akamaized.net")
                 || ShareLink.belongs(host, "bytegoofy.com") || ShareLink.belongs(host, "ixigua.com")
-                || ShareLink.belongs(host, "snssdk.com") || ShareLink.belongs(host, "pstatp.com");
+                || ShareLink.belongs(host, "snssdk.com") || ShareLink.belongs(host, "pstatp.com")
+                || ShareLink.belongs(host, "video.qq.com") || ShareLink.belongs(host, "wx.qlogo.cn");
         }
         if (!allowed) {
             throw new Exception("平台返回了暂不支持的视频线路：" + host);

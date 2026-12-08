@@ -1,3 +1,19 @@
+## v1.3.0 Preview
+
+### 中文
+
+- Android 和 Windows 新增微信视频号。点击“视频号登录”，在腾讯元宝登录后粘贴 `weixin.qq.com/sph/` 链接。两端各自保留登录状态。
+- Android 试装 APK 与正式版并存，使用独立的应用 ID、签名和下载记录。Windows ZIP 完整解压后运行 `FreeHDDownload.exe`。微信视频号登录窗口使用 Microsoft Edge WebView2 Runtime。
+- 下载附件包含 Android 试装 APK、Windows ZIP、源码 ZIP 与 `SHA256SUMS.txt`。
+
+### English
+
+- Added WeChat Channels on Android and Windows. Click `视频号登录`, sign in to Tencent Yuanbao and paste a `weixin.qq.com/sph/` link. Each device keeps its own session.
+- The Android preview installs alongside the stable app and keeps separate history. Extract the Windows ZIP and run `FreeHDDownload.exe`. WeChat Channels login on Windows uses the Microsoft Edge WebView2 Runtime.
+- Assets include the Android preview APK, Windows ZIP, source ZIP and `SHA256SUMS.txt`.
+
+---
+
 ## 中文
 
 ### v1.2.4

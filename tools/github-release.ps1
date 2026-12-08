@@ -1,5 +1,6 @@
 param([switch]$CreateRepository, [switch]$PreviewRelease, [switch]$PublishRelease,
-      [switch]$MakePublic, [long]$ResumeReleaseId = 0, [string]$Version = '1.2.4')
+      [switch]$MakePublic, [long]$ResumeReleaseId = 0, [string]$Version = '1.3.0',
+      [string]$ReleaseDirectory = '', [switch]$PreviewBuild)
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
     throw 'Version must use major.minor.patch format.'
@@ -11,6 +12,18 @@ if ($MakePublic -and !$PublishRelease) {
     throw 'MakePublic requires PublishRelease.'
 }
 $projectDirectory = Split-Path -Parent $PSScriptRoot
+if ($ReleaseDirectory -eq '') {
+    $ReleaseDirectory = Join-Path $projectDirectory 'release'
+}
+$tag = 'v' + $Version
+$androidAsset = 'FreeHDDownload-' + $Version + '-android.apk'
+if ($PreviewBuild) {
+    $tag += '-preview.1'
+    $androidAsset = 'FreeHDDownload-' + $Version + '-android-preview.apk'
+}
+$assets = @($androidAsset, ('FreeHDDownload-' + $Version + '-windows-x64.zip'),
+    ('FreeHDDownload-' + $Version + '-source.zip'), 'SHA256SUMS.txt')
+$checksumPath = Join-Path $ReleaseDirectory 'SHA256SUMS.txt'
 $repositoryName = 'Free-High-definition-download'
 $env:GIT_TERMINAL_PROMPT = '0'
 $credentialLines = "protocol=https`nhost=github.com`n`n" | git credential fill 2>$null
@@ -44,10 +57,9 @@ if ($CreateRepository) {
     Write-Output ('Created: ' + $created.html_url)
 }
 if ($PreviewRelease) {
-    $previewAssets = @(('FreeHDDownload-' + $Version + '-android.apk'), ('FreeHDDownload-' + $Version + '-windows-x64.zip'), ('FreeHDDownload-' + $Version + '-source.zip'), 'SHA256SUMS.txt')
-    $checksumLines = Get-Content -LiteralPath (Join-Path $projectDirectory 'release\SHA256SUMS.txt')
-    foreach ($asset in $previewAssets) {
-        $file = Join-Path $projectDirectory ('release\' + $asset)
+    $checksumLines = Get-Content -LiteralPath $checksumPath
+    foreach ($asset in $assets) {
+        $file = Join-Path $ReleaseDirectory $asset
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
             throw ('Preview asset is missing: ' + $asset)
         }
@@ -67,29 +79,18 @@ if ($PreviewRelease) {
     exit 0
 }
 if ($PublishRelease) {
-    $assets = @(('FreeHDDownload-' + $Version + '-android.apk'), ('FreeHDDownload-' + $Version + '-windows-x64.zip'), ('FreeHDDownload-' + $Version + '-source.zip'), 'SHA256SUMS.txt')
     foreach ($asset in $assets) {
-        $file = Join-Path $projectDirectory ('release\' + $asset)
+        $file = Join-Path $ReleaseDirectory $asset
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
             throw ('Release asset is missing: ' + $asset)
         }
     }
-    if ($PreviewRelease) {
-        Write-Output ('Verified release preview for v' + $Version + '; no GitHub changes made.')
-        Write-Output ('Commit: ' + (git -c ('safe.directory=' + $projectDirectory.Replace('\', '/')) -C $projectDirectory rev-parse HEAD))
-        foreach ($asset in $assets) {
-            $file = Join-Path $projectDirectory ('release\' + $asset)
-            $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
-            Write-Output ($asset + '  ' + $hash.Hash.ToLowerInvariant())
-        }
-        exit 0
-    }
-    $checksumLines = Get-Content -LiteralPath (Join-Path $projectDirectory 'release\SHA256SUMS.txt')
+    $checksumLines = Get-Content -LiteralPath $checksumPath
     foreach ($asset in $assets) {
         if ($asset -eq 'SHA256SUMS.txt') {
             continue
         }
-        $hash = Get-FileHash -LiteralPath (Join-Path $projectDirectory ('release\' + $asset)) -Algorithm SHA256
+        $hash = Get-FileHash -LiteralPath (Join-Path $ReleaseDirectory $asset) -Algorithm SHA256
         $expected = $hash.Hash.ToLowerInvariant() + '  ' + $asset
         if ($checksumLines -notcontains $expected) {
             throw ('Release checksum does not match: ' + $asset)
@@ -99,27 +100,34 @@ if ($PublishRelease) {
     if ($LASTEXITCODE -ne 0) {
         throw 'Cannot identify the release source commit.'
     }
+    $notes = [IO.File]::ReadAllText((Join-Path $projectDirectory 'docs\RELEASE_NOTES.md'))
+    if ($PreviewBuild) {
+        $notes = ($notes -split '(?m)^---\s*$', 2)[0].Trim()
+    }
     $releaseBody = @{
-        tag_name = 'v' + $Version
+        tag_name = $tag
         target_commitish = $commit.Trim()
-        name = 'v' + $Version + ' - Live Photo and image format fixes'
-        body = [IO.File]::ReadAllText((Join-Path $projectDirectory 'docs\RELEASE_NOTES.md'))
+        name = $tag
+        body = $notes
         draft = $true
-        prerelease = $false
+        prerelease = [bool]$PreviewBuild
     } | ConvertTo-Json
     if ($ResumeReleaseId -gt 0) {
         $release = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/releases/' + $ResumeReleaseId) -Headers $headers
         if (!$release.draft) {
             throw 'Resume is only supported for a draft release.'
         }
-        if ($release.tag_name -ne ('v' + $Version)) {
+        if ($release.tag_name -ne $tag -or $release.target_commitish -ne $commit.Trim()) {
             throw 'Draft release version does not match the requested version.'
         }
     } else {
         try {
-            $release = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/releases/tags/v' + $Version) -Headers $headers
+            $release = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/releases/tags/' + $tag) -Headers $headers
             if (!$release.draft) {
-                throw ('Version v' + $Version + ' is already published and will not be overwritten.')
+                throw ('Version ' + $tag + ' is already published and will not be overwritten.')
+            }
+            if ($release.target_commitish -ne $commit.Trim()) {
+                throw 'Existing draft references a different commit.'
             }
             Write-Output ('Resuming existing draft: ' + $release.html_url)
         } catch {
@@ -131,9 +139,9 @@ if ($PublishRelease) {
                 throw
             }
             try {
-                $reference = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/git/ref/tags/v' + $Version) -Headers $headers
+                $reference = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/git/ref/tags/' + $tag) -Headers $headers
                 if ($reference) {
-                    throw ('Git tag v' + $Version + ' already exists without a reusable draft release.')
+                    throw ('Git tag ' + $tag + ' already exists without a reusable draft release.')
                 }
             } catch {
                 $referenceStatus = 0
@@ -151,7 +159,7 @@ if ($PublishRelease) {
     foreach ($asset in $assets) {
         $existing = $release.assets | Where-Object { $_.name -eq $asset -and $_.state -eq 'uploaded' }
         if ($existing) {
-            $localHash = Get-FileHash -LiteralPath (Join-Path $projectDirectory ('release\' + $asset)) -Algorithm SHA256
+            $localHash = Get-FileHash -LiteralPath (Join-Path $ReleaseDirectory $asset) -Algorithm SHA256
             $expectedDigest = 'sha256:' + $localHash.Hash.ToLowerInvariant()
             if ($existing.digest -ne $expectedDigest) {
                 throw ('Existing draft asset differs from the local file: ' + $asset)
@@ -159,7 +167,7 @@ if ($PublishRelease) {
             Write-Output ('Already uploaded: ' + $asset)
             continue
         }
-        $file = Join-Path $projectDirectory ('release\' + $asset)
+        $file = Join-Path $ReleaseDirectory $asset
         $uri = $uploadBase + '?name=' + [Uri]::EscapeDataString($asset)
         $configuration = 'header = "Authorization: Bearer ' + $credential['password'] + '"'
         $response = $configuration | curl.exe --config - --http1.1 --connect-timeout 15 --max-time 600 --fail-with-body --silent --show-error --request POST --header 'Content-Type: application/octet-stream' --header 'Expect:' --limit-rate 1M --data-binary ('@' + $file) $uri

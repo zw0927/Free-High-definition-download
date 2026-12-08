@@ -1,4 +1,4 @@
-Free HD Download / 无水印下载 1.2.4
+Free HD Download / 无水印下载 1.3.0
 
 Windows 10/11 x64. Extract the entire ZIP, then run FreeHDDownload.exe.
 Keep the app and runtime folders next to the EXE. No Java installation required.
@@ -10,21 +10,27 @@ from the extracted folder in PowerShell. It installs for your account under
 如果从解压目录运行时无法写入桌面或下载目录，请在解压目录的 PowerShell 中运行
 .\Install-FreeHDDownload.ps1。程序将安装到当前用户的 %LOCALAPPDATA%\Programs，
 并创建桌面快捷方式。也可将整个 FreeHDDownload 文件夹复制到该目录后启动 EXE。
-粘贴抖音、小红书或 B站分享链接，等待解析，选择目录与画质后保存。
+粘贴抖音、小红书、B站或微信视频号分享链接，等待解析，选择目录与画质后保存。
 文章支持复制和 UTF-8 TXT；图集可批量保存。
 普通链接在电脑本地解析和下载；无网址的抖音口令使用公共转换服务。
 B站高清：点击“B站登录”，使用手机B站扫码确认，应用会重新获取账号可用画质。
 登录状态保留在本机应用数据目录，可点击“B站已登录”退出。
+微信视频号：点击“视频号登录”，在腾讯元宝页面登录后点“完成元宝登录”，
+再粘贴 weixin.qq.com/sph/ 分享链接。登录状态保存在本机，可从同一入口清除。
+视频号登录使用系统的 Microsoft Edge WebView2 Runtime。
 小红书图片使用原图源，不使用带平台水印的H5展示图。
 小红书、抖音实况图同时保存静态照片和同序号动态 MP4；没有音轨的 MP4 保留静音并提示。
 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF 按原格式保存。
 平台返回的画质、访问限制、嵌入画面的水印均受原内容影响。
 
-Paste a Douyin, Xiaohongshu or Bilibili share link. Choose a destination
+Paste a Douyin, Xiaohongshu, Bilibili or WeChat Channels link. Choose a destination
 and an available quality, then save the video, images or article text.
 URL-less Douyin commands use a public third-party token conversion service.
 For Bilibili HD, click B站登录 and scan with the Bilibili mobile app.
 The app retains the session locally. Click B站已登录 to sign out.
+For WeChat Channels, click 视频号登录, sign in on Tencent Yuanbao,
+and click 完成元宝登录. Paste the weixin.qq.com/sph/ share link. The Windows
+login window uses the Microsoft Edge WebView2 Runtime.
 Xiaohongshu images use original sources instead of H5 display images.
 Embedded watermarks are not removed. Available resolution depends on the source.
 
@@ -35,3 +41,4 @@ Unsigned builds may trigger Windows SmartScreen.
 Source: https://github.com/zw0927/Free-High-definition-download
 License: Apache-2.0. See LICENSE, NOTICE and THIRD_PARTY_NOTICES.txt.
 Bundled Temurin runtime includes its own license files in runtime/legal.
+WebView2 SDK license and notices are in app/WEBVIEW2-LICENSE.txt and app/WEBVIEW2-NOTICE.txt.
