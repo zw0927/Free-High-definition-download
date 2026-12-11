@@ -8,6 +8,7 @@ import org.json.JSONObject;
 
 public final class CoreTest {
     public static void main(String[] arguments) throws Exception {
+        checkMediaSelection();
         String sample = "3.30 复制打开抖音，看看【数据与科学的作品】 https\\://v.douyin.com/RQtMd_5ce00/ 02/23 nDh:/ l@C.uf :7pm";
         check(ShareLink.extract(sample).equals("https://v.douyin.com/RQtMd_5ce00/"), "Full escaped share text");
         check(ShareLink.extract("链接 https://v.douyin.com/test/。）").equals("https://v.douyin.com/test/"), "Trailing punctuation");
@@ -245,6 +246,49 @@ public final class CoreTest {
         }
         check(rejected, "Reject summary-only article instead of claiming full text");
         System.out.println("All core checks passed. Best source: " + video.variants.get(0).label());
+    }
+
+    private static void checkMediaSelection() throws Exception {
+        VideoInfo gallery = new VideoInfo();
+        java.util.ArrayList<String> first = new java.util.ArrayList<>();
+        first.add("https://p2.a.yximgs.com/first.jpg");
+        java.util.ArrayList<String> still = new java.util.ArrayList<>();
+        still.add("https://p2.a.yximgs.com/live.jpg");
+        java.util.ArrayList<String> motion = new java.util.ArrayList<>();
+        motion.add("https://v1.kwaicdn.com/live.mp4");
+        gallery.addStillImage(first, 1);
+        gallery.addStillImage(still, 3);
+        gallery.addMotion(motion, 3);
+        gallery.addStillImage(first, 5);
+        java.util.List<VideoInfo.GalleryChoice> options = gallery.galleryChoices();
+        check(options.size() == 3 && options.get(1).position == 3 && options.get(1).preview.equals(still.get(0)),
+            "Selection groups a Live Photo pair under one original position with a still preview");
+        java.util.List<VideoInfo.GalleryEntry> live = gallery.selectedGallery(java.util.Collections.singleton(3));
+        check(live.size() == 2 && !live.get(0).motion && live.get(1).motion
+            && live.get(0).position == 3 && live.get(1).position == 3, "Selecting a Live Photo keeps both files only");
+        java.util.Set<Integer> reversed = new java.util.LinkedHashSet<>();
+        reversed.add(5);
+        reversed.add(1);
+        java.util.List<VideoInfo.GalleryEntry> subset = gallery.selectedGallery(reversed);
+        check(subset.size() == 2 && subset.get(0).position == 1 && subset.get(1).position == 5,
+            "Gallery subset keeps the post order and original indices");
+        check(gallery.selectedGallery(java.util.Collections.emptySet()).isEmpty() && gallery.images.size() == 4,
+            "Empty selection saves nothing and leaves the parsed work intact");
+
+        JSONArray pages = new JSONArray()
+            .put(new JSONObject().put("page", 1).put("part", "First").put("cid", 1001))
+            .put(new JSONObject().put("page", 3).put("part", "Third").put("cid", 3001));
+        java.util.List<VideoInfo.BiliPart> parts = VideoResolver.biliParts(pages);
+        check(parts.size() == 2 && parts.get(1).number == 3 && parts.get(1).label().equals("P3 · Third"),
+            "Bilibili selection shows published page numbers and titles");
+        check(VideoResolver.biliPage(pages, 3).getLong("cid") == 3001, "Selected part resolves its own CID");
+        boolean rejected = false;
+        try {
+            VideoResolver.biliPage(pages, 2);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "Missing Bilibili part never resolves to a neighboring video");
     }
 
     private static void checkKuaishou() throws Exception {

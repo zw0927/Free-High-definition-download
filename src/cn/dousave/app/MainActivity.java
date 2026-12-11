@@ -30,6 +30,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -46,7 +47,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -279,8 +283,7 @@ public final class MainActivity extends Activity {
         download.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                requestedImages = false;
-                requestDownload();
+                chooseDownload(false);
             }
         });
         result.addView(download, new LinearLayout.LayoutParams(-1, dp(50)));
@@ -288,8 +291,7 @@ public final class MainActivity extends Activity {
         imagesDownload.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                requestedImages = true;
-                requestDownload();
+                chooseDownload(true);
             }
         });
         LinearLayout.LayoutParams imagesLayout = new LinearLayout.LayoutParams(-1, dp(50));
@@ -544,6 +546,13 @@ public final class MainActivity extends Activity {
             qualityLabel.setVisibility(View.VISIBLE);
             quality.setVisibility(View.VISIBLE);
             download.setVisibility(View.VISIBLE);
+            download.setText("保存视频到相册");
+            if (parsed.biliParts.size() > 1) {
+                download.setText("选择分P并保存（" + parsed.biliParts.size() + "）");
+                qualityLabel.setText("当前 P" + parsed.biliPage + " 画质");
+            } else {
+                qualityLabel.setText("画质");
+            }
         }
         if (!parsed.images.isEmpty()) {
             imagesDownload.setVisibility(View.VISIBLE);
@@ -551,7 +560,10 @@ public final class MainActivity extends Activity {
             if (parsed.hasMotion()) {
                 imagesDownload.setText("保存静态照片和动态视频到相册");
             }
-            if (!parsed.variants.isEmpty()) {
+            int choices = parsed.galleryChoices().size();
+            if (choices > 1) {
+                imagesDownload.setText("选择图片与实况（" + choices + "）");
+            } else if (!parsed.variants.isEmpty() && !parsed.hasMotion()) {
                 imagesDownload.setText("保存封面到相册");
             }
         }
@@ -621,8 +633,189 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void chooseDownload(boolean images) {
+        VideoInfo work = video;
+        if (work == null || downloading) {
+            return;
+        }
+        List<VideoInfo.GalleryChoice> gallery = work.galleryChoices();
+        if (images && gallery.size() <= 1) {
+            prepareDownload(work, work.images, null);
+            return;
+        }
+        if (!images && work.biliParts.size() <= 1) {
+            prepareDownload(work, null, null);
+            return;
+        }
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(6), dp(20), 0);
+        if (!images) {
+            content.addView(text("其他分P使用各自最高可用画质", 13, MUTED, false));
+        }
+        Button toggle = button("全选", false);
+        content.addView(toggle, new LinearLayout.LayoutParams(-1, dp(44)));
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        int count = work.biliParts.size();
+        if (images) {
+            count = gallery.size();
+        }
+        int limit = getResources().getDisplayMetrics().heightPixels * 2 / 5;
+        content.addView(scroll, new LinearLayout.LayoutParams(-1, Math.min(dp(72) * count, limit)));
+        ArrayList<CheckBox> choices = new ArrayList<>();
+        ArrayList<ImageView> previews = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            LinearLayout item = row();
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setMinimumHeight(dp(68));
+            CheckBox check = new CheckBox(this);
+            if (images) {
+                VideoInfo.GalleryChoice choice = gallery.get(index);
+                ImageView preview = new ImageView(this);
+                preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                preview.setBackgroundColor(Color.rgb(225, 233, 235));
+                item.addView(preview, new LinearLayout.LayoutParams(dp(52), dp(52)));
+                preview.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        check.toggle();
+                    }
+                });
+                previews.add(preview);
+                check.setText(choice.label());
+                check.setChecked(true);
+            } else {
+                VideoInfo.BiliPart part = work.biliParts.get(index);
+                check.setText(part.label());
+                check.setChecked(part.number == work.biliPage);
+            }
+            check.setMaxLines(3);
+            check.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            item.addView(check, new LinearLayout.LayoutParams(0, -2, 1));
+            list.addView(item);
+            choices.add(check);
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("选择要保存的内容").setView(content)
+            .setNegativeButton("取消", null).setPositiveButton("保存", new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(android.content.DialogInterface window, int which) {
+                    Set<Integer> selected = new LinkedHashSet<>();
+                    for (int index = 0; index < choices.size(); index++) {
+                        if (choices.get(index).isChecked()) {
+                            if (images) {
+                                selected.add(gallery.get(index).position);
+                            } else {
+                                selected.add(work.biliParts.get(index).number);
+                            }
+                        }
+                    }
+                    if (images) {
+                        prepareDownload(work, work.selectedGallery(selected), null);
+                    } else {
+                        prepareDownload(work, null, selected);
+                    }
+                }
+            }).create();
+        dialog.show();
+        Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        Runnable update = new Runnable() {
+            @Override
+            public void run() {
+                int checked = 0;
+                for (CheckBox choice : choices) {
+                    if (choice.isChecked()) {
+                        checked += 1;
+                    }
+                }
+                save.setEnabled(checked > 0);
+                save.setText("保存（" + checked + "）");
+                toggle.setText("全选");
+                if (checked == choices.size()) {
+                    toggle.setText("全不选");
+                }
+            }
+        };
+        for (CheckBox choice : choices) {
+            choice.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(android.widget.CompoundButton view, boolean checked) {
+                    update.run();
+                }
+            });
+        }
+        toggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                boolean select = toggle.getText().toString().equals("全选");
+                for (CheckBox choice : choices) {
+                    choice.setChecked(select);
+                }
+            }
+        });
+        update.run();
+        if (images) {
+            loadGalleryPreviews(work, gallery, previews, dialog);
+        }
+    }
+
+    private void loadGalleryPreviews(VideoInfo work, List<VideoInfo.GalleryChoice> gallery, List<ImageView> previews,
+                                     AlertDialog dialog) {
+        java.util.concurrent.Future<?> loading = worker.submit(new Runnable() {
+            @Override
+            public void run() {
+                for (int index = 0; index < gallery.size(); index++) {
+                    String url = gallery.get(index).preview;
+                    if (Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
+                    if (url.isEmpty()) {
+                        continue;
+                    }
+                    try {
+                        byte[] bytes = HttpClient.imagePreview(url, work.referer);
+                        BitmapFactory.Options options = new BitmapFactory.Options();
+                        options.inJustDecodeBounds = true;
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+                        options.inSampleSize = 1;
+                        int size = Math.max(options.outWidth, options.outHeight);
+                        while (size / options.inSampleSize > 256) {
+                            options.inSampleSize *= 2;
+                        }
+                        options.inJustDecodeBounds = false;
+                        Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+                        ImageView preview = previews.get(index);
+                        handler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!destroyed && dialog.isShowing()) {
+                                    preview.setImageBitmap(bitmap);
+                                }
+                            }
+                        });
+                    } catch (InterruptedException cancelled) {
+                        return;
+                    } catch (Exception ignored) {
+                        // The numbered option remains available if its preview cannot load.
+                    }
+                }
+            }
+        });
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(android.content.DialogInterface window) {
+                loading.cancel(true);
+            }
+        });
+    }
+
+    private VideoInfo downloadWork;
+    private Intent pendingDownload;
+
     private void requestDownload() {
-        if (video == null || downloading) {
+        if (pendingDownload == null || video != downloadWork || downloading) {
             return;
         }
         if (Build.VERSION.SDK_INT <= 28 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
@@ -637,8 +830,6 @@ public final class MainActivity extends Activity {
         }
         beginDownload();
     }
-
-    private boolean requestedImages;
 
     private String exportText() {
         if (video == null) {
@@ -693,18 +884,18 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void beginDownload() {
-        if (video == null || downloading) {
+    private void prepareDownload(VideoInfo work, List<VideoInfo.GalleryEntry> images, Set<Integer> parts) {
+        if (work != video || downloading) {
             return;
         }
         Intent intent = new Intent(this, DownloadService.class);
-        if (requestedImages) {
-            if (video.images.isEmpty()) {
+        if (images != null) {
+            if (images.isEmpty()) {
                 return;
             }
             JSONArray groups = new JSONArray();
             try {
-                for (VideoInfo.GalleryEntry entry : video.images) {
+                for (VideoInfo.GalleryEntry entry : images) {
                     JSONObject group = new JSONObject();
                     group.put("urls", new JSONArray(entry.urls));
                     group.put("motion", entry.motion);
@@ -724,11 +915,35 @@ public final class MainActivity extends Activity {
             VideoInfo.Variant selected = video.variants.get(index);
             intent.putExtra("urls", selected.urls.toArray(new String[0]));
             intent.putExtra("audioUrls", selected.audioUrls.toArray(new String[0]));
+            if (parts != null && !(parts.size() == 1 && parts.contains(work.biliPage))) {
+                int[] numbers = new int[parts.size()];
+                int position = 0;
+                for (int part : parts) {
+                    numbers[position] = part;
+                    position += 1;
+                }
+                intent.putExtra("biliParts", numbers);
+                intent.putExtra("biliVideoId", work.biliVideoId);
+                intent.putExtra("biliPage", work.biliPage);
+            }
         }
         intent.putExtra("referer", video.referer);
         intent.putExtra("platform", video.platform);
         intent.putExtra("title", video.title);
         intent.putExtra("videoId", video.id);
+        downloadWork = work;
+        pendingDownload = intent;
+        requestDownload();
+    }
+
+    private void beginDownload() {
+        Intent intent = pendingDownload;
+        VideoInfo work = downloadWork;
+        pendingDownload = null;
+        downloadWork = null;
+        if (intent == null || work != video || downloading) {
+            return;
+        }
         downloading = true;
         input.setEnabled(false);
         analyze.setEnabled(false);
@@ -748,6 +963,8 @@ public final class MainActivity extends Activity {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
                 requestDownload();
             } else {
+                pendingDownload = null;
+                downloadWork = null;
                 toast("保存到相册需要存储权限");
             }
         } else if (requestCode == 12) {

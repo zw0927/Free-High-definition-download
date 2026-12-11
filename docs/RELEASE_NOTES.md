@@ -1,3 +1,21 @@
+## v1.3.2
+
+### 中文
+
+- Android 和 Windows 可逐项勾选抖音、小红书和快手图集，支持全选和全不选。保存时保留原图集顺序和编号。
+- 每张实况使用一个选项，勾选后同时保存静态照片和动态 MP4。源 MP4 没有音轨时，保留静音文件并提示。
+- B 站多分 P 视频可以只保存勾选的分集。分享链接指向的分集默认选中，其他分集使用各自最高可用画质。
+- Windows 已使用四个平台的真实分享链接验证选择性保存。安卓真机保存尚未验证。下载后可使用 `SHA256SUMS.txt` 校验文件。
+
+### English
+
+- Select individual items from Douyin, Xiaohongshu and Kuaishou galleries on Android and Windows. Select or deselect all items at once. Files keep their original order and numbering.
+- Each Live Photo uses one checkbox for its still image and motion MP4. When the source MP4 has no audio track, the app saves it as supplied and shows a notice.
+- Choose which parts of a multipart Bilibili video to save. The linked part starts selected. Other parts use their highest available quality.
+- Selective saving was verified with real links from all four platforms on Windows. Saving on Android hardware is still unverified. Download checksums are listed in `SHA256SUMS.txt`.
+
+---
+
 ## v1.3.1
 
 ### 中文

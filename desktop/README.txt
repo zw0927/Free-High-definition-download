@@ -1,4 +1,4 @@
-Free HD Download / 无水印下载 1.3.1
+Free HD Download / 无水印下载 1.3.2
 
 Windows 10/11 x64. Extract the entire ZIP, then run FreeHDDownload.exe.
 Keep the app and runtime folders next to the EXE. No Java installation required.
@@ -11,7 +11,8 @@ from the extracted folder in PowerShell. It installs for your account under
 .\Install-FreeHDDownload.ps1。程序将安装到当前用户的 %LOCALAPPDATA%\Programs，
 并创建桌面快捷方式。也可将整个 FreeHDDownload 文件夹复制到该目录后启动 EXE。
 粘贴抖音、小红书、B站、微信视频号或快手分享链接，等待解析，选择目录与画质后保存。
-文章支持复制和 UTF-8 TXT；图集可批量保存。
+文章支持复制和 UTF-8 TXT。图集有多项时，点击“选择图片与实况”，勾选要保存的项目。
+B站分P可点击“选择分P并保存”。链接指向的分集默认选中，其他选中的分集使用各自最高可用画质。
 普通链接在电脑本地解析和下载；无网址的抖音口令使用公共转换服务。
 B站高清：点击“B站登录”，使用手机B站扫码确认，应用会重新获取账号可用画质。
 登录状态保留在本机应用数据目录，可点击“B站已登录”退出。
@@ -27,6 +28,9 @@ JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF 按原格式保存。
 
 Paste a Douyin, Xiaohongshu, Bilibili, WeChat Channels or Kuaishou link. Choose a destination
 and an available quality, then save the video, images or article text.
+For a gallery, click 选择图片与实况 and tick the items to save.
+For a multipart Bilibili video, click 选择分P并保存 and tick the parts to save.
+The linked part starts selected. Other parts use their highest available quality.
 URL-less Douyin commands use a public third-party token conversion service.
 For Bilibili HD, click B站登录 and scan with the Bilibili mobile app.
 The app retains the session locally. Click B站已登录 to sign out.

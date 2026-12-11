@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
@@ -419,6 +420,25 @@ public final class VideoResolver {
     }
 
     private VideoInfo bilibili(String link) throws Exception {
+        BiliWork work = openBiliWork(link);
+        VideoInfo info = work.resolvePart(work.linkedPage);
+        info.biliParts.addAll(biliParts(work.pages));
+        if (biliCookie.isEmpty()) {
+            info.qualityMessage = "当前为B站访客画质；登录后重新解析可获取账号可用的高清画质";
+        } else {
+            info.qualityMessage = "已获取B站登录账号可用画质";
+        }
+        return info;
+    }
+
+    public BiliWork openBiliVideo(String bvid) throws Exception {
+        if (!bvid.matches("BV[0-9A-Za-z]{10}")) {
+            throw new IllegalArgumentException("无效的B站作品编号");
+        }
+        return openBiliWork("https://www.bilibili.com/video/" + bvid);
+    }
+
+    private BiliWork openBiliWork(String link) throws Exception {
         String resolved = link;
         if (ShareLink.belongs(URI.create(link).getHost(), "b23.tv")) {
             resolved = http.get(link, "https://www.bilibili.com/").url;
@@ -454,31 +474,64 @@ public final class VideoResolver {
         if (!pageNumber.isEmpty()) {
             part = Integer.parseInt(pageNumber);
         }
-        if (part < 1 || part > pages.length()) {
-            throw new Exception("B站分P编号超出范围");
+        if (!bvid.isEmpty() && !bvid.equalsIgnoreCase(data.getString("bvid"))) {
+            throw new Exception("B站返回的作品与分享链接不一致");
         }
-        JSONObject page = pages.getJSONObject(part - 1);
-        String playQuery = "bvid=" + data.getString("bvid") + "&cid=" + page.getLong("cid")
-            + "&qn=127&fnval=4048&fnver=0&fourk=1";
-        JSONObject playback = json(http.request("https://api.bilibili.com/x/player/playurl?" + playQuery,
-            "GET", "", "https://www.bilibili.com/", headers));
-        if (playback.optInt("code", -1) != 0) {
-            throw new Exception("B站播放接口返回：" + playback.optString("message"));
+        return new BiliWork(data, pages, headers, part);
+    }
+
+    public final class BiliWork {
+        private final JSONObject data;
+        private final JSONArray pages;
+        private final HashMap<String, String> headers;
+        private final int linkedPage;
+
+        private BiliWork(JSONObject data, JSONArray pages, HashMap<String, String> headers, int linkedPage) {
+            this.data = data;
+            this.pages = pages;
+            this.headers = headers;
+            this.linkedPage = linkedPage;
         }
-        VideoInfo info = parseBili(data, page, playback.getJSONObject("data"));
-        if (biliCookie.isEmpty()) {
-            info.qualityMessage = "当前为B站访客画质；登录后重新解析可获取账号可用的高清画质";
-        } else {
-            info.qualityMessage = "已获取B站登录账号可用画质";
+
+        public VideoInfo resolvePart(int part) throws Exception {
+            JSONObject page = biliPage(pages, part);
+            String playQuery = "bvid=" + data.getString("bvid") + "&cid=" + page.getLong("cid")
+                + "&qn=127&fnval=4048&fnver=0&fourk=1";
+            JSONObject playback = json(http.request("https://api.bilibili.com/x/player/playurl?" + playQuery,
+                "GET", "", "https://www.bilibili.com/", headers));
+            if (playback.optInt("code", -1) != 0) {
+                throw new Exception("B站播放接口返回：" + playback.optString("message"));
+            }
+            return parseBili(data, page, playback.getJSONObject("data"));
         }
-        return info;
+    }
+
+    static JSONObject biliPage(JSONArray pages, int part) throws Exception {
+        for (int index = 0; index < pages.length(); index++) {
+            JSONObject page = pages.getJSONObject(index);
+            if (page.optInt("page", index + 1) == part) {
+                return page;
+            }
+        }
+        throw new IllegalArgumentException("B站分P编号超出范围");
+    }
+
+    static List<VideoInfo.BiliPart> biliParts(JSONArray pages) throws Exception {
+        List<VideoInfo.BiliPart> parts = new ArrayList<>();
+        for (int index = 0; index < pages.length(); index++) {
+            JSONObject page = pages.getJSONObject(index);
+            parts.add(new VideoInfo.BiliPart(page.optInt("page", index + 1), page.optString("part")));
+        }
+        return parts;
     }
 
     public static VideoInfo parseBili(JSONObject metadata, JSONObject page, JSONObject play) throws Exception {
         VideoInfo info = new VideoInfo();
         info.platform = "B站";
         info.referer = "https://www.bilibili.com/";
-        info.id = metadata.getString("bvid") + "_" + page.optInt("page", 1);
+        info.biliVideoId = metadata.getString("bvid");
+        info.biliPage = page.optInt("page", 1);
+        info.id = info.biliVideoId + "_" + info.biliPage;
         info.title = metadata.optString("title", "B站视频");
         info.description = metadata.optString("desc");
         if (metadata.optInt("videos") > 1) {

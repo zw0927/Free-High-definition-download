@@ -1,5 +1,6 @@
 package cn.dousave.desktop;
 
+import cn.dousave.app.HttpClient;
 import cn.dousave.app.ShareLink;
 import cn.dousave.app.VideoInfo;
 import cn.dousave.app.VideoResolver;
@@ -24,7 +25,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -33,8 +37,11 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -47,6 +54,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
@@ -178,7 +186,7 @@ public final class DesktopApp extends JFrame {
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 27));
         brand.setForeground(GREEN);
         heading.add(brand, BorderLayout.WEST);
-        heading.add(new JLabel("WINDOWS  /  1.3.1", JLabel.RIGHT), BorderLayout.EAST);
+        heading.add(new JLabel("WINDOWS  /  1.3.2", JLabel.RIGHT), BorderLayout.EAST);
         content.add(heading);
         content.add(Box.createVerticalStrut(22));
         content.add(new JLabel("分享链接 / 文章口令"));
@@ -441,10 +449,18 @@ public final class DesktopApp extends JFrame {
                     }
                     quality.setVisible(!parsed.variants.isEmpty());
                     videoButton.setVisible(!parsed.variants.isEmpty());
+                    videoButton.setText("保存视频");
+                    if (parsed.biliParts.size() > 1) {
+                        videoButton.setText("选择分P并保存（" + parsed.biliParts.size() + "）");
+                    }
                     imageButton.setVisible(!parsed.images.isEmpty());
                     imageButton.setText("保存图片（" + parsed.images.size() + "）");
                     if (parsed.hasMotion()) {
                         imageButton.setText("保存静态照片和动态视频（" + parsed.images.size() + " 项）");
+                    }
+                    int gallerySize = parsed.galleryChoices().size();
+                    if (gallerySize > 1) {
+                        imageButton.setText("选择图片与实况（" + gallerySize + "）");
                     }
                     result.setVisible(true);
                     busy = false;
@@ -486,8 +502,193 @@ public final class DesktopApp extends JFrame {
             return;
         }
         VideoInfo selected = info;
+        List<VideoInfo.GalleryEntry> gallery = null;
+        Set<Integer> parts = null;
+        if (images) {
+            gallery = selected.images;
+            if (selected.galleryChoices().size() > 1) {
+                Set<Integer> positions = chooseMedia(selected, true);
+                if (positions.isEmpty()) {
+                    return;
+                }
+                gallery = selected.selectedGallery(positions);
+            }
+        } else if (selected.biliParts.size() > 1) {
+            parts = chooseMedia(selected, false);
+            if (parts.isEmpty()) {
+                return;
+            }
+        }
+        if (selected != info || busy) {
+            return;
+        }
+        startDownload(selected, gallery, parts);
+    }
+
+    private Set<Integer> chooseMedia(VideoInfo selected, boolean images) {
+        List<VideoInfo.GalleryChoice> gallery = selected.galleryChoices();
+        int count = selected.biliParts.size();
+        if (images) {
+            count = gallery.size();
+        }
+        JPanel list = new JPanel();
+        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+        List<JCheckBox> checks = new ArrayList<>();
+        List<JLabel> previews = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            JPanel item = new JPanel(new BorderLayout(10, 0));
+            item.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+            JCheckBox check = new JCheckBox();
+            if (images) {
+                VideoInfo.GalleryChoice picture = gallery.get(index);
+                JLabel preview = new JLabel();
+                preview.setHorizontalAlignment(JLabel.CENTER);
+                preview.setPreferredSize(new Dimension(56, 56));
+                preview.setBackground(new Color(225, 233, 235));
+                preview.setOpaque(true);
+                item.add(preview, BorderLayout.WEST);
+                previews.add(preview);
+                check.setText(picture.label());
+                check.setSelected(true);
+            } else {
+                VideoInfo.BiliPart part = selected.biliParts.get(index);
+                check.setText("<html><div style='width:250px'>" + html(part.label()) + "</div></html>");
+                check.setToolTipText("<html>" + html(part.label()) + "</html>");
+                check.setSelected(part.number == selected.biliPage);
+            }
+            item.add(check, BorderLayout.CENTER);
+            item.setMaximumSize(new Dimension(Integer.MAX_VALUE, item.getPreferredSize().height));
+            list.add(item);
+            checks.add(check);
+        }
+        JScrollPane scroll = new JScrollPane(list);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        int height = Math.min(list.getPreferredSize().height + 8, Math.min(440, getHeight() / 2));
+        scroll.setPreferredSize(new Dimension(430, height));
+        JButton selectAll = button("全选", false);
+        JButton save = button("保存", true);
+        JButton close = button("取消", false);
+        JPanel header = flow();
+        header.add(selectAll);
+        if (!images) {
+            header.add(new JLabel("其他分P使用各自最高可用画质"));
+        }
+        JPanel content = new JPanel(new BorderLayout(0, 8));
+        content.add(header, BorderLayout.NORTH);
+        content.add(scroll, BorderLayout.CENTER);
+        JOptionPane pane = new JOptionPane(content, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION,
+            null, new Object[] {save, close});
+        JDialog dialog = pane.createDialog(this, "选择要保存的内容");
+        Set<Integer> selectedItems = new LinkedHashSet<>();
+        save.addActionListener(event -> {
+            for (int index = 0; index < checks.size(); index++) {
+                if (checks.get(index).isSelected()) {
+                    if (images) {
+                        selectedItems.add(gallery.get(index).position);
+                    } else {
+                        selectedItems.add(selected.biliParts.get(index).number);
+                    }
+                }
+            }
+            dialog.dispose();
+        });
+        close.addActionListener(event -> dialog.dispose());
+        Runnable update = () -> {
+            int checked = 0;
+            for (JCheckBox check : checks) {
+                if (check.isSelected()) {
+                    checked += 1;
+                }
+            }
+            save.setEnabled(checked > 0);
+            save.setText("保存（" + checked + "）");
+            selectAll.setText("全选");
+            if (checked == checks.size()) {
+                selectAll.setText("全不选");
+            }
+        };
+        for (JCheckBox check : checks) {
+            check.addItemListener(event -> update.run());
+        }
+        selectAll.addActionListener(event -> {
+            boolean select = selectAll.getText().equals("全选");
+            for (JCheckBox check : checks) {
+                check.setSelected(select);
+            }
+        });
+        update.run();
+        dialog.getRootPane().setDefaultButton(save);
+        SwingWorker<Void, Void> loading = null;
+        if (images) {
+            loading = new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() {
+                    for (int index = 0; index < gallery.size() && !isCancelled(); index++) {
+                        String url = gallery.get(index).preview;
+                        if (url.isEmpty()) {
+                            continue;
+                        }
+                        try {
+                            ImageIcon image = mediaPreview(url, selected.referer);
+                            JLabel target = previews.get(index);
+                            SwingUtilities.invokeLater(() -> {
+                                if (dialog.isShowing()) {
+                                    target.setIcon(image);
+                                }
+                            });
+                        } catch (InterruptedException cancelled) {
+                            break;
+                        } catch (Exception ignored) {
+                            // The numbered option remains available if its preview cannot load.
+                        }
+                    }
+                    return null;
+                }
+            };
+            loading.execute();
+        }
+        try {
+            dialog.setVisible(true);
+        } finally {
+            if (loading != null) {
+                loading.cancel(true);
+            }
+            dialog.dispose();
+        }
+        return selectedItems;
+    }
+
+    private static ImageIcon mediaPreview(String url, String referer) throws Exception {
+        byte[] bytes = HttpClient.imagePreview(url, referer);
+        try (javax.imageio.stream.MemoryCacheImageInputStream input = new javax.imageio.stream.MemoryCacheImageInputStream(
+            new java.io.ByteArrayInputStream(bytes))) {
+            java.util.Iterator<javax.imageio.ImageReader> readers = javax.imageio.ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            javax.imageio.ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                int longest = Math.max(reader.getWidth(0), reader.getHeight(0));
+                int sample = Math.max(1, longest / 168);
+                javax.imageio.ImageReadParam parameters = reader.getDefaultReadParam();
+                parameters.setSourceSubsampling(sample, sample, 0, 0);
+                java.awt.Image image = reader.read(0, parameters);
+                int width = image.getWidth(null);
+                int height = image.getHeight(null);
+                int side = Math.max(width, height);
+                return new ImageIcon(image.getScaledInstance(Math.max(1, width * 54 / side),
+                    Math.max(1, height * 54 / side), java.awt.Image.SCALE_SMOOTH));
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
+    private void startDownload(VideoInfo selected, List<VideoInfo.GalleryEntry> gallery, Set<Integer> parts) {
         int selectedQuality = quality.getSelectedIndex();
         Path destination = Paths.get(directory.getText());
+        String cookie = settings.getProperty("biliCookie", "");
         busy = true;
         downloading = true;
         input.setEditable(false);
@@ -501,22 +702,30 @@ public final class DesktopApp extends JFrame {
         task = worker.submit(() -> {
             String outcome;
             try {
-                DesktopDownload.DownloadResult result = DesktopDownload.saveDetailed(selected, selectedQuality, images, destination,
-                    text -> SwingUtilities.invokeLater(() -> status.setText(text)));
-                SwingUtilities.invokeLater(() -> {
-                    for (Path path : result.files) {
-                        addHistory(selected.title, path);
-                    }
-                });
-                if (result.files.isEmpty() && !result.failures.isEmpty()) {
-                    outcome = "下载失败 · " + result.failures.size() + " 个文件未保存（" + result.failures.get(0) + "）";
+                if (parts != null && !(parts.size() == 1 && parts.contains(selected.biliPage))) {
+                    outcome = saveBiliParts(selected, selectedQuality, parts, destination, cookie);
                 } else {
-                    outcome = "已保存到本地 · " + result.files.size() + " 个文件";
-                    if (result.silentMotionCount > 0) {
-                        outcome += "；" + result.silentMotionCount + " 段实况源无音轨，已静音保存";
+                    DesktopDownload.DownloadResult result;
+                    if (gallery == null) {
+                        result = DesktopDownload.saveDetailed(selected, selectedQuality, false, destination, this::updateTransfer);
+                    } else {
+                        result = DesktopDownload.saveGallery(selected, gallery, destination, this::updateTransfer);
                     }
-                    if (!result.failures.isEmpty()) {
-                        outcome += "；" + result.failures.size() + " 个文件失败（" + result.failures.get(0) + "）";
+                    SwingUtilities.invokeLater(() -> {
+                        for (Path path : result.files) {
+                            addHistory(selected.title, path);
+                        }
+                    });
+                    if (result.files.isEmpty() && !result.failures.isEmpty()) {
+                        outcome = "下载失败 · " + result.failures.size() + " 个文件未保存（" + result.failures.get(0) + "）";
+                    } else {
+                        outcome = "已保存到本地 · " + result.files.size() + " 个文件";
+                        if (result.silentMotionCount > 0) {
+                            outcome += "；" + result.silentMotionCount + " 段实况源无音轨，已静音保存";
+                        }
+                        if (!result.failures.isEmpty()) {
+                            outcome += "；" + result.failures.size() + " 个文件失败（" + result.failures.get(0) + "）";
+                        }
                     }
                 }
             } catch (CancellationException error) {
@@ -529,6 +738,61 @@ public final class DesktopApp extends JFrame {
                 finishDownload(message);
             });
         });
+    }
+
+    private void updateTransfer(String message) {
+        SwingUtilities.invokeLater(() -> status.setText(message));
+    }
+
+    private String saveBiliParts(VideoInfo current, int quality, Set<Integer> parts, Path destination, String cookie) {
+        VideoResolver resolver = new VideoResolver(cookie);
+        VideoResolver.BiliWork work = null;
+        Exception metadataFailure = null;
+        int saved = 0;
+        int failed = 0;
+        String firstFailure = "";
+        for (int part : parts) {
+            if (Thread.currentThread().isInterrupted()) {
+                return "已取消 · 已保存 " + saved + " 段视频";
+            }
+            try {
+                updateTransfer("正在准备 P" + part);
+                VideoInfo item = current;
+                int itemQuality = quality;
+                if (part != current.biliPage) {
+                    if (metadataFailure != null) {
+                        throw metadataFailure;
+                    }
+                    if (work == null) {
+                        try {
+                            work = resolver.openBiliVideo(current.biliVideoId);
+                        } catch (Exception error) {
+                            metadataFailure = error;
+                            throw error;
+                        }
+                    }
+                    item = work.resolvePart(part);
+                    itemQuality = 0;
+                }
+                String itemTitle = item.title;
+                Path path = DesktopDownload.savePart(item, itemQuality, destination, this::updateTransfer);
+                SwingUtilities.invokeLater(() -> addHistory(itemTitle, path));
+                saved += 1;
+            } catch (Exception error) {
+                if (error instanceof CancellationException || error instanceof InterruptedException || Thread.currentThread().isInterrupted()) {
+                    return "已取消 · 已保存 " + saved + " 段视频";
+                }
+                failed += 1;
+                if (failed == 1) {
+                    firstFailure = "P" + part + " · " + error.getMessage();
+                }
+            }
+        }
+        String outcome = "已保存 " + saved + " 段视频";
+        if (failed > 0) {
+            outcome += "（" + failed + " 段失败，" + firstFailure + "）";
+        }
+        return outcome;
     }
 
     private void updateBiliAccount() {

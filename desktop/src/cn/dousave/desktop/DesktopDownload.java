@@ -47,26 +47,43 @@ public final class DesktopDownload {
 
     public static DownloadResult saveDetailed(VideoInfo info, int selected, boolean images, Path directory,
                                               Consumer<String> status) throws Exception {
+        if (images) {
+            return saveGallery(info, info.images, directory, status);
+        }
+        return saveSelected(info, selected, null, "", directory, status);
+    }
+
+    static DownloadResult saveGallery(VideoInfo info, List<VideoInfo.GalleryEntry> gallery, Path directory,
+                                      Consumer<String> status) throws Exception {
+        return saveSelected(info, 0, gallery, "", directory, status);
+    }
+
+    static Path savePart(VideoInfo info, int quality, Path directory, Consumer<String> status) throws Exception {
+        return saveSelected(info, quality, null, "_P" + info.biliPage, directory, status).files.get(0);
+    }
+
+    private static DownloadResult saveSelected(VideoInfo info, int selected, List<VideoInfo.GalleryEntry> gallery,
+                                               String suffix, Path directory, Consumer<String> status) throws Exception {
         prepareDestination(directory);
         List<Path> completed = new ArrayList<>();
         List<String> failures = new ArrayList<>();
         int silentMotionCount = 0;
         String base = safeName(info.title);
-        if (images) {
-            for (int index = 0; index < info.images.size(); index++) {
+        if (gallery != null) {
+            for (int index = 0; index < gallery.size(); index++) {
                 checkCancelled();
-                VideoInfo.GalleryEntry entry = info.images.get(index);
-                status.accept("正在下载图集 " + (index + 1) + " / " + info.images.size());
+                VideoInfo.GalleryEntry entry = gallery.get(index);
+                status.accept("正在下载图集 " + (index + 1) + " / " + gallery.size());
                 Path partial = null;
                 try {
                     partial = Files.createTempFile(directory, ".fhd-gallery-", ".part");
                     String extension = transfer(entry.urls, info.referer, partial, status, entry);
                     boolean silent = entry.motion && !hasAudioTrack(partial);
-                    String suffix = "";
+                    String imageSuffix = "";
                     if (entry.motion) {
-                        suffix = "_motion";
+                        imageSuffix = "_motion";
                     }
-                    Path target = uniquePath(directory, base + "_" + entry.position + suffix, extension);
+                    Path target = uniquePath(directory, base + "_" + entry.position + imageSuffix, extension);
                     checkCancelled();
                     Files.move(partial, target);
                     completed.add(target);
@@ -109,7 +126,7 @@ public final class DesktopDownload {
             }
             verifyMp4(finished);
             checkCancelled();
-            Path target = uniquePath(directory, base, ".mp4");
+            Path target = uniquePath(directory, base + suffix, ".mp4");
             Files.move(finished, target);
             completed.add(target);
             return new DownloadResult(completed, 0, failures);

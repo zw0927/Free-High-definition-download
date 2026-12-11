@@ -137,6 +137,47 @@ public final class HttpClient {
         return request(url, "GET", "", referer, null);
     }
 
+    public static byte[] imagePreview(String url, String referer) throws Exception {
+        URL next = new URL(url);
+        int limit = 6 * 1024 * 1024;
+        for (int redirect = 0; redirect < 5; redirect++) {
+            NetworkPolicy.check(next, true);
+            HttpURLConnection connection = (HttpURLConnection) next.openConnection();
+            try {
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(4000);
+                connection.setReadTimeout(4000);
+                connection.setRequestProperty("User-Agent", AGENT);
+                connection.setRequestProperty("Referer", referer);
+                int code = connection.getResponseCode();
+                if (code >= 300 && code < 400 && connection.getHeaderField("Location") != null) {
+                    next = new URL(next, connection.getHeaderField("Location"));
+                    continue;
+                }
+                if (code != 200 || connection.getContentLengthLong() > limit) {
+                    throw new java.io.IOException("图片预览不可用");
+                }
+                try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[16384];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            throw new InterruptedException();
+                        }
+                        if (output.size() + count > limit) {
+                            throw new java.io.IOException("图片预览过大");
+                        }
+                        output.write(buffer, 0, count);
+                    }
+                    return output.toByteArray();
+                }
+            } finally {
+                connection.disconnect();
+            }
+        }
+        throw new java.io.IOException("图片预览跳转次数过多");
+    }
+
     public String cookie(String domain) {
         StringBuilder result = new StringBuilder();
         for (HttpCookie cookie : cookies.getCookieStore().get(URI.create(domain))) {

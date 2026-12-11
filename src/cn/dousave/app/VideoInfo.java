@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 
 public final class VideoInfo {
     public String id;
@@ -23,6 +25,70 @@ public final class VideoInfo {
     public String platform = "抖音";
     public String referer = "https://www.douyin.com/";
     public final List<Variant> variants = new ArrayList<>();
+    public String biliVideoId = "";
+    public int biliPage;
+    public final List<BiliPart> biliParts = new ArrayList<>();
+
+    public static final class BiliPart {
+        public final int number;
+        public final String title;
+
+        BiliPart(int number, String title) {
+            this.number = number;
+            this.title = title;
+        }
+
+        public String label() {
+            return "P" + number + " · " + title;
+        }
+    }
+
+    public static final class GalleryChoice {
+        public final int position;
+        public String preview = "";
+        private boolean motion;
+
+        GalleryChoice(int position) {
+            this.position = position;
+        }
+
+        public String label() {
+            if (motion && !preview.isEmpty()) {
+                return "第 " + position + " 张实况（照片和 MP4）";
+            }
+            if (motion) {
+                return "第 " + position + " 项动态视频";
+            }
+            return "第 " + position + " 张图片";
+        }
+    }
+
+    public List<GalleryChoice> galleryChoices() {
+        LinkedHashMap<Integer, GalleryChoice> choices = new LinkedHashMap<>();
+        for (GalleryEntry entry : images) {
+            GalleryChoice choice = choices.get(entry.position);
+            if (choice == null) {
+                choice = new GalleryChoice(entry.position);
+                choices.put(entry.position, choice);
+            }
+            if (entry.motion) {
+                choice.motion = true;
+            } else if (choice.preview.isEmpty() && !entry.urls.isEmpty()) {
+                choice.preview = entry.urls.get(0);
+            }
+        }
+        return new ArrayList<>(choices.values());
+    }
+
+    public List<GalleryEntry> selectedGallery(Set<Integer> positions) {
+        List<GalleryEntry> selected = new ArrayList<>();
+        for (GalleryEntry entry : images) {
+            if (positions.contains(entry.position)) {
+                selected.add(entry);
+            }
+        }
+        return selected;
+    }
 
     public static final class GalleryEntry {
         public final ArrayList<String> urls;

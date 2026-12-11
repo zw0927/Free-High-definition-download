@@ -18,7 +18,7 @@ Save supported public content from Douyin, Xiaohongshu, Bilibili, WeChat Channel
 
 ### 下载与安装
 
-[下载最新正式版](https://github.com/zw0927/Free-High-definition-download/releases/latest)。v1.3.1 新增快手单图和图集保存。
+[下载最新正式版](https://github.com/zw0927/Free-High-definition-download/releases/latest)。v1.3.2 支持按需勾选图集图片、实况和 B 站分 P 视频。
 
 | 设备 | 安装包 | 使用方式 |
 | --- | --- | --- |
@@ -32,10 +32,9 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 
 - 抖音：普通视频、图集、文案和长文章；识别完整分享链接及支持的文章口令。
 - 小红书：公开视频原片、图文笔记、正文及封面；需保留完整分享参数。
-- 抖音和小红书图集支持实况图。选择“保存静态照片和动态视频”，照片与 MP4 按原顺序配对保存；原生 GIF 和动态 WebP 保留原格式。
-- 实况图同时保存静态照片与同序号动态 MP4；若动态视频没有音轨，保留静音 MP4 并提示。
+- 抖音、小红书和快手图集支持逐项勾选。勾选一张实况会同时保存静态照片与同序号动态 MP4。若动态视频没有音轨，保留静音 MP4 并提示。
 - 图片依据文件签名识别 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF，按原格式保存。
-- B站：普通 BV / av / b23.tv 链接和分P，本地合并视频与音频。
+- B站：普通 BV / av / b23.tv 链接，支持勾选多个分 P 下载，在本地合并视频与音频。
 - B站登录：Windows 扫码，Android 官方登录页；保留本机登录状态后获取账号可用画质。小红书图片使用原图 CDN，避免下载带平台水印的 H5 展示图。
 - 快手支持公开视频、单图、图集和文案，无需登录。图片按原顺序保存，分享页提供实况 MP4 时与照片配对保存。
 - 选择实际可用的画质，不放大低清视频冒充高清。
@@ -47,10 +46,12 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 
 1. 在原平台复制作品分享链接或完整分享文案。
 2. 打开应用并点击“粘贴”；停止输入约0.9秒后自动解析，也可点击“解析”。Android 支持通过系统分享菜单发送文字到本应用。
-3. 解析成功后检查标题和作者。视频选择画质，图集选择保存图片，文章选择复制正文或保存 TXT。
+3. 解析成功后检查标题和作者。视频可选画质，图集点击“选择图片与实况”，B 站多分集点击“选择分P并保存”。勾选需要的项目后点击“保存”。文章可复制正文或保存 TXT。
 4. Android 在相册“无水印下载”文件夹查看媒体；Windows 在所选目录查看，也可从最近下载打开。
 
 实况图图集会为每张实况照片分别保存静态照片和动态 MP4。平台没有提供动态源时仍保留静态照片并提示。MP4 有音轨时原样保留；没有音轨时也保存并提示，不会凭空生成声音。
+
+B 站默认勾选链接指向的分集。该分集使用主界面选定的画质，其他选中的分集使用各自最高可用画质。
 
 未解析时不显示文字导出按钮。清空记录不删除已经下载的文件。批量图片中途取消或失败时，已完成图片保留。
 
@@ -132,7 +133,7 @@ Android 编译、对齐和签名检查通过；尚未完成真机安装、相册
 
 ### Download and Install
 
-[Download the latest stable release](https://github.com/zw0927/Free-High-definition-download/releases/latest). Version 1.3.1 adds Kuaishou single-image and gallery downloads.
+[Download the latest stable release](https://github.com/zw0927/Free-High-definition-download/releases/latest). Version 1.3.2 adds selective saving for galleries, Live Photos and multipart Bilibili videos.
 
 | Platform | Package | Installation |
 | --- | --- | --- |
@@ -146,10 +147,10 @@ Keep the `app` and `runtime` folders beside the EXE. Windows builds are unsigned
 
 - Douyin public videos, photo posts, captions and articles, including supported URL-less article commands.
 - Xiaohongshu original video sources, photo posts, captions and covers when provided by the platform.
-- Douyin and Xiaohongshu Live Photo motion is saved as MP4. Native GIF and animated WebP files retain their original format.
+- Select individual items from Douyin, Xiaohongshu and Kuaishou galleries. Native GIF and animated WebP files retain their original format.
 - Live Photo downloads include both the still image and motion MP4. Source clips without an audio track are kept silent and reported.
 - Identify and preserve JPEG, PNG, GIF, WebP, HEIC, HEIF and AVIF files by their signatures.
-- Bilibili ordinary BV / av / b23.tv links, multipart selection and local audio/video muxing.
+- Bilibili ordinary BV / av / b23.tv links, individual or batch selection of parts, and local audio/video muxing.
 - Version 1.2.2 adds optional Bilibili login for account-accessible quality and original Xiaohongshu image CDN sources instead of watermarked H5 display images.
 - Save public Kuaishou videos, single images, galleries and captions without signing in. Images keep their original order, and motion MP4 clips are saved alongside the corresponding photos when supplied by the share page.
 - Select available resolution, save media locally, copy captions and export UTF-8 TXT.
@@ -157,10 +158,12 @@ Keep the `app` and `runtime` folders beside the EXE. Windows builds are unsigned
 
 1. Copy the complete share link or message from the original platform.
 2. Paste it into the app. Parsing starts after approximately 0.9 seconds, or press the parse button. Android also accepts text through the system share menu.
-3. Check the title and author. Choose video quality, save images, or copy/export article text.
+3. Check the title and author. Choose a video quality, click `选择图片与实况` to select gallery items, or click `选择分P并保存` to select Bilibili parts. Tick the items to save and click `保存`. You can also copy or export article text.
 4. Open the chosen Windows folder or Android's `无水印下载` gallery album.
 
 Text export controls appear after successful parsing. Articles retain Markdown headings, paragraphs and links in TXT; they are not converted into fabricated MP4 videos. Clearing history does not delete media. Completed images remain after an interrupted batch.
+
+For Bilibili, the linked part starts selected and uses the quality chosen on the main screen. Other selected parts use their highest available quality.
 
 For Bilibili HD in 1.2.2, click `B站登录`. On Windows, scan the official QR using the Bilibili mobile app and confirm; Android opens the official login page. Parse the video again after login and choose an available quality. The session is retained locally and can be removed from the same account button. Expired sessions require login again. Anonymous playback may be limited to 360p/480p; ordinary 1080p generally requires login, while higher tiers may require membership. The app preserves the supplied streams without upscaling or re-encoding; the uploader's original master is not available unless the platform exposes it.
 

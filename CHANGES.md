@@ -1,5 +1,13 @@
 # 本轮修改文件
 
+## v1.3.2 选择性保存
+
+- `VideoInfo.java`、`VideoResolver.java` 和 `HttpClient.java` 提供图集选项、分 P 解析与图片预览读取。
+- `MainActivity.java`、`DownloadService.java`、`DesktopApp.java` 和 `DesktopDownload.java` 增加勾选和批量保存，保留原有编号和实况配对。
+- `tests/CoreTest.java`、`desktop/tests/DesktopUiTest.java` 增加共用和桌面选择保存回归。
+- `AndroidManifest.xml`、`build.ps1`、`desktop/build.ps1`、`tools/package-release.ps1` 和 `tools/github-release.ps1` 更新为 1.3.2，Android 版本代码为 10。
+- `README.md`、`desktop/README.txt`、`docs/RELEASE_NOTES.md` 和 `VALIDATION.md` 更新用法与验证记录。
+
 ## v1.3.1 快手图片保存
 
 - `Kuaishou.java` 和 `tests/CoreTest.java` 支持快手单图、图集和公开实况 MP4，并补充回归用例。

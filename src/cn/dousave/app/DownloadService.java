@@ -90,33 +90,79 @@ public final class DownloadService extends Service {
     }
 
     private void download(Intent intent) {
-        GalleryItem temporary = null;
-        GalleryItem audio = null;
-        GalleryItem combined = null;
-        Uri saved = null;
         try {
-            String baseName = currentTitle.replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]", " ").trim();
-            if (baseName.length() > 45) {
-                baseName = baseName.substring(0, 45);
-            }
-            baseName += "_" + System.currentTimeMillis();
             String referer = intent.getStringExtra("referer");
             if (referer == null) {
                 referer = "https://www.douyin.com/";
             }
             String imageGroups = intent.getStringExtra("images");
             if (imageGroups != null) {
-                saveImages(new JSONArray(imageGroups), referer, baseName);
+                saveImages(new JSONArray(imageGroups), referer, mediaName(currentTitle));
                 return;
             }
-            String[] urls = intent.getStringArrayExtra("urls");
+            int[] parts = intent.getIntArrayExtra("biliParts");
+            if (parts != null) {
+                saveBiliParts(intent, parts, referer);
+                return;
+            }
+            SavedVideo saved = saveVideo(intent.getStringArrayExtra("urls"), intent.getStringArrayExtra("audioUrls"),
+                referer, currentTitle, "");
+            finish("complete", "已保存到相册 · " + saved.width + " × " + saved.height, saved.uri);
+        } catch (Exception error) {
+            String message = "下载失败，请重新解析后重试";
+            String state = "error";
+            if (cancelled || error instanceof InterruptedException) {
+                message = "已取消下载";
+                if (error.getMessage() != null && error.getMessage().startsWith("已取消，已保存")) {
+                    message = error.getMessage();
+                }
+                state = "cancelled";
+            } else if (error.getMessage() != null) {
+                message = error.getMessage();
+            }
+            publish(state, message, 0, "");
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification(message, 0, false, null));
+        } finally {
+            GalleryItem.recover(this);
+            connection = null;
+            running = false;
+            stopSelf();
+        }
+    }
+
+    private static String mediaName(String title) {
+        String name = title.replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]", " ").trim();
+        if (name.length() > 45) {
+            name = name.substring(0, 45);
+        }
+        return name + "_" + System.currentTimeMillis();
+    }
+
+    private static final class SavedVideo {
+        final Uri uri;
+        final int width;
+        final int height;
+
+        SavedVideo(Uri uri, int width, int height) {
+            this.uri = uri;
+            this.width = width;
+            this.height = height;
+        }
+    }
+
+    private SavedVideo saveVideo(String[] urls, String[] audioUrls, String referer, String title, String suffix) throws Exception {
+        GalleryItem temporary = null;
+        GalleryItem audio = null;
+        GalleryItem combined = null;
+        String baseName = mediaName(title) + suffix;
+        try {
             if (urls == null || urls.length == 0) {
                 throw new Exception("视频地址为空，请重新解析");
             }
             temporary = new GalleryItem(this, baseName + ".mp4", "video/mp4");
             receiveCandidates(urls, temporary, referer, "视频");
             GalleryItem ready = temporary;
-            String[] audioUrls = intent.getStringArrayExtra("audioUrls");
             if (audioUrls != null && audioUrls.length > 0) {
                 audio = new GalleryItem(this, baseName + ".m4a", "audio/mp4");
                 combined = new GalleryItem(this, baseName + "_merged.mp4", "video/mp4");
@@ -154,27 +200,12 @@ public final class DownloadService extends Service {
                 metadata.release();
             }
             ready.commit();
-            saved = ready.uri;
-            remember(saved, currentTitle, width, height, "video/mp4");
-            String message = "已保存到相册 · " + width + " × " + height;
-            publish("complete", message, 100, saved.toString());
-            stopForeground(STOP_FOREGROUND_REMOVE);
-            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification(message, 100, false, saved));
-        } catch (Exception error) {
-            String message = "下载失败，请重新解析后重试";
-            String state = "error";
-            if (cancelled || error instanceof InterruptedException) {
-                message = "已取消下载";
-                if (error.getMessage() != null && error.getMessage().startsWith("已取消，已保存")) {
-                    message = error.getMessage();
-                }
-                state = "cancelled";
-            } else if (error.getMessage() != null) {
-                message = error.getMessage();
+            try {
+                remember(ready.uri, title, width, height, "video/mp4");
+            } catch (Exception ignored) {
+                // The media is already saved even if the history entry cannot be written.
             }
-            publish(state, message, 0, "");
-            stopForeground(STOP_FOREGROUND_REMOVE);
-            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification(message, 0, false, null));
+            return new SavedVideo(ready.uri, width, height);
         } finally {
             if (temporary != null) {
                 temporary.discard();
@@ -185,11 +216,77 @@ public final class DownloadService extends Service {
             if (combined != null) {
                 combined.discard();
             }
-            GalleryItem.recover(this);
-            connection = null;
-            running = false;
-            stopSelf();
         }
+    }
+
+    private void saveBiliParts(Intent intent, int[] parts, String referer) throws Exception {
+        int currentPage = intent.getIntExtra("biliPage", 0);
+        String cookie = getSharedPreferences("bili_account", MODE_PRIVATE).getString("cookie", "");
+        VideoResolver resolver = new VideoResolver(cookie);
+        VideoResolver.BiliWork work = null;
+        Exception metadataFailure = null;
+        int saved = 0;
+        int failed = 0;
+        String firstFailure = "";
+        for (int part : parts) {
+            if (cancelled) {
+                throw new InterruptedException("已取消，已保存 " + saved + " 段视频");
+            }
+            try {
+                publish("running", "正在准备 P" + part, -1, "");
+                if (part == currentPage) {
+                    saveVideo(intent.getStringArrayExtra("urls"), intent.getStringArrayExtra("audioUrls"),
+                        referer, currentTitle, "_P" + part);
+                } else {
+                    if (metadataFailure != null) {
+                        throw metadataFailure;
+                    }
+                    if (work == null) {
+                        try {
+                            work = resolver.openBiliVideo(intent.getStringExtra("biliVideoId"));
+                        } catch (Exception error) {
+                            metadataFailure = error;
+                            throw error;
+                        }
+                    }
+                    VideoInfo video = work.resolvePart(part);
+                    if (cancelled) {
+                        throw new InterruptedException();
+                    }
+                    VideoInfo.Variant quality = video.variants.get(0);
+                    saveVideo(quality.urls.toArray(new String[0]), quality.audioUrls.toArray(new String[0]),
+                        video.referer, video.title, "_P" + part);
+                }
+                saved += 1;
+            } catch (Exception error) {
+                if (cancelled || error instanceof InterruptedException) {
+                    throw new InterruptedException("已取消，已保存 " + saved + " 段视频");
+                }
+                failed += 1;
+                if (failed == 1) {
+                    firstFailure = "P" + part + " · " + error.getMessage();
+                }
+            }
+        }
+        String message = "已保存 " + saved + " 段视频到相册";
+        if (failed > 0) {
+            message += "（" + failed + " 段失败，" + firstFailure + "）";
+        }
+        String state = "complete";
+        if (saved == 0) {
+            state = "error";
+        }
+        finish(state, message, null);
+    }
+
+    private void finish(String state, String message, Uri target) {
+        String uri = "";
+        if (target != null) {
+            uri = target.toString();
+        }
+        publish(state, message, 100, uri);
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification(message, 100, false, target));
     }
 
     private boolean receiveCandidates(String[] urls, GalleryItem temporary, String referer, String kind) throws Exception {
@@ -449,9 +546,7 @@ public final class DownloadService extends Service {
         if (completed == 0 && failed > 0) {
             state = "error";
         }
-        publish(state, message, 100, "");
-        stopForeground(STOP_FOREGROUND_REMOVE);
-        getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification(message, 100, false, null));
+        finish(state, message, null);
     }
 
     private void remember(Uri uri, String title, int width, int height, String mime) throws Exception {
