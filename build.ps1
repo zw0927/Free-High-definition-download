@@ -22,10 +22,10 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
 $env:PATH = $javaDirectory + ';' + $env:PATH
 $manifest = Join-Path $projectDirectory 'AndroidManifest.xml'
 $resourcePackageArguments = @()
-$apkName = 'FreeHDDownload-1.3.2-android.apk'
+$apkName = 'FreeHDDownload-1.3.3-android.apk'
 if ($DevelopmentSigning) {
     $resourcePackageArguments = @('--rename-manifest-package', 'cn.dousave.app.preview', '--custom-package', 'cn.dousave.app')
-    $apkName = 'FreeHDDownload-1.3.2-android-preview.apk'
+    $apkName = 'FreeHDDownload-1.3.3-android-preview.apk'
     $previewManifest = [xml][IO.File]::ReadAllText($manifest)
     [void]$previewManifest.manifest.application.SetAttribute('label', 'http://schemas.android.com/apk/res/android', 'Free HD Download Preview')
     $manifest = Join-Path $buildDirectory 'AndroidManifest.xml'
@@ -64,7 +64,7 @@ if ($resourceCompileExit -ne 0 -or $resourceLinkExit -ne 0) {
     Invoke-Checked $aapt (@('package', '-f', '-m', '-M', $manifest,
         '-S', (Join-Path $projectDirectory 'res'), '-I', $androidJar, '-A', (Join-Path $projectDirectory 'assets'),
         '-F', $unsigned, '-J', $generated, '--min-sdk-version', '26', '--target-sdk-version', '35',
-        '--version-code', '10', '--version-name', '1.3.2') + $resourcePackageArguments)
+        '--version-code', '11', '--version-name', '1.3.3') + $resourcePackageArguments)
 }
 $classes = Join-Path $buildDirectory 'classes'
 New-Item -ItemType Directory -Path $classes -Force | Out-Null

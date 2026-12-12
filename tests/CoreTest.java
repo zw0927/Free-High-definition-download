@@ -58,6 +58,11 @@ public final class CoreTest {
         check(rejected, "Never fall back to watermarked source");
         check(ShareLink.platform(ShareLink.extract("笔记 https://xhslink.com/a/abc")).equals("小红书"), "XHS short link");
         check(ShareLink.platform(ShareLink.extract("分享 https://b23.tv/abc")).equals("B站"), "Bili short link");
+        String biliShortLink = ShareLink.parseInput("【本视频由GPT-6.3 Astra 一次生成-哔哩哔哩】 https\\://bili2233.cn/ntQ3e0o");
+        check(biliShortLink.equals("https://bili2233.cn/ntQ3e0o") && ShareLink.platform(biliShortLink).equals("B站"),
+            "Bili2233 link in escaped share text");
+        check(ShareLink.isBilibiliShortHost("BILI2233.CN"), "Bili2233 link uses short-link resolution");
+        check(!ShareLink.isSupportedHost("bili2233.cn.attacker.example"), "Reject Bili2233 lookalike");
         String xhsLink = "https://www.xiaohongshu.com/explore/0123456789abcdef01234567?xsec_token=abc%2Fxyz%3D&xsec_source=app_share";
         check(ShareLink.extract(xhsLink).equals(xhsLink), "Preserve XHS access token");
         check(!ShareLink.isSupportedHost("bilibili.com.attacker.example"), "Reject Bili lookalike");

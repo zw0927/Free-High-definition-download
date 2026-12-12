@@ -1,5 +1,5 @@
 param([switch]$CreateRepository, [switch]$PreviewRelease, [switch]$PublishRelease,
-      [switch]$MakePublic, [long]$ResumeReleaseId = 0, [string]$Version = '1.3.2',
+      [switch]$MakePublic, [long]$ResumeReleaseId = 0, [string]$Version = '1.3.3',
       [string]$ReleaseDirectory = '', [switch]$PreviewBuild)
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {

@@ -1,5 +1,12 @@
 # 本轮修改文件
 
+## v1.3.3 B 站短链和视频号登录
+
+- `ShareLink.java`、`VideoResolver.java` 和 `tests/CoreTest.java` 兼容 `bili2233.cn` 分享短链并覆盖域名识别回归。
+- `MainActivity.java` 和 `DesktopApp.java` 更新微信视频号登录按钮文案。
+- `AndroidManifest.xml`、`build.ps1`、`desktop/build.ps1`、`tools/package-release.ps1` 和 `tools/github-release.ps1` 更新版本。Android 版本代码为 11。
+- `README.md`、`desktop/README.txt`、`docs/RELEASE_NOTES.md` 和 `VALIDATION.md` 更新使用和发行记录。
+
 ## v1.3.2 选择性保存
 
 - `VideoInfo.java`、`VideoResolver.java` 和 `HttpClient.java` 提供图集选项、分 P 解析与图片预览读取。

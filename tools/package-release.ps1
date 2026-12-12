@@ -1,4 +1,4 @@
-param([string]$Version = '1.3.2', [string]$ReleaseDirectory = '', [switch]$PreviewBuild)
+param([string]$Version = '1.3.3', [string]$ReleaseDirectory = '', [switch]$PreviewBuild)
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
     throw 'Version must use major.minor.patch format.'

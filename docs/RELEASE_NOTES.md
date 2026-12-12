@@ -1,3 +1,19 @@
+## v1.3.3
+
+### 中文
+
+- Android 和 Windows 支持 B 站 `bili2233.cn` 分享短链。可直接粘贴短链或完整分享文案。
+- 两端的登录按钮改为「微信视频号登录 · 下载无水印视频」。
+- Windows 已用反馈的短链验证 MP4 保存，成片包含视频轨和音轨。安卓 APK 沿用原发行签名，真机下载尚未验证。
+
+### English
+
+- Android and Windows now accept Bilibili `bili2233.cn` short links in URLs and full share messages.
+- The WeChat Channels sign-in button now reads `微信视频号登录 · 下载无水印视频`.
+- The reported link saved as an MP4 with video and audio on Windows. The Android APK retains the original signing certificate. Downloads on a physical Android device remain unverified.
+
+---
+
 ## v1.3.2
 
 ### 中文

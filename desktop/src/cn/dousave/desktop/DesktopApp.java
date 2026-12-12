@@ -76,7 +76,7 @@ public final class DesktopApp extends JFrame {
     private final JButton imageButton = button("保存图片", true);
     private final JButton cancelButton = button("取消", false);
     private final JButton biliAccount = button("B站登录", false);
-    private final JButton yuanbaoAccount = button("视频号登录", false);
+    private final JButton yuanbaoAccount = button("微信视频号登录 · 下载无水印视频", false);
     private BiliLoginDialog loginDialog;
     private final JPanel result = new JPanel();
     private final JProgressBar progress = new JProgressBar();
@@ -186,7 +186,7 @@ public final class DesktopApp extends JFrame {
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 27));
         brand.setForeground(GREEN);
         heading.add(brand, BorderLayout.WEST);
-        heading.add(new JLabel("WINDOWS  /  1.3.2", JLabel.RIGHT), BorderLayout.EAST);
+        heading.add(new JLabel("WINDOWS  /  1.3.3", JLabel.RIGHT), BorderLayout.EAST);
         content.add(heading);
         content.add(Box.createVerticalStrut(22));
         content.add(new JLabel("分享链接 / 文章口令"));
@@ -808,7 +808,7 @@ public final class DesktopApp extends JFrame {
             return;
         }
         Object[] options = new Object[] {"打开元宝登录", "清除本机登录", "取消"};
-        int choice = JOptionPane.showOptionDialog(this, "视频号使用本机的腾讯元宝登录状态。", "视频号登录",
+        int choice = JOptionPane.showOptionDialog(this, "视频号使用本机的腾讯元宝登录状态。", "微信视频号登录",
             JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
         if (choice != 0 && choice != 1) {
             return;

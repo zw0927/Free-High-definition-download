@@ -237,14 +237,15 @@ public final class MainActivity extends Activity {
         });
         root.addView(biliAccount, new LinearLayout.LayoutParams(-1, dp(46)));
         updateBiliAccount();
-        Button yuanbaoAccount = button("视频号登录", false);
+        Button yuanbaoAccount = button("微信视频号登录 · 下载无水印视频", false);
         yuanbaoAccount.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 manageYuanbaoAccount();
             }
         });
-        root.addView(yuanbaoAccount, new LinearLayout.LayoutParams(-1, dp(46)));
+        yuanbaoAccount.setMinHeight(dp(46));
+        root.addView(yuanbaoAccount, new LinearLayout.LayoutParams(-1, -2));
 
         result = column();
         result.setVisibility(View.GONE);
@@ -503,7 +504,7 @@ public final class MainActivity extends Activity {
             startActivityForResult(new Intent(this, YuanbaoLoginActivity.class), YuanbaoLoginActivity.REQUEST_LOGIN);
             return;
         }
-        new AlertDialog.Builder(this).setTitle("视频号登录")
+        new AlertDialog.Builder(this).setTitle("微信视频号登录")
             .setItems(new String[] {"重新登录", "清除本机登录"}, new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface dialog, int choice) {

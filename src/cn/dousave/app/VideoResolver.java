@@ -440,8 +440,11 @@ public final class VideoResolver {
 
     private BiliWork openBiliWork(String link) throws Exception {
         String resolved = link;
-        if (ShareLink.belongs(URI.create(link).getHost(), "b23.tv")) {
+        if (ShareLink.isBilibiliShortHost(URI.create(link).getHost())) {
             resolved = http.get(link, "https://www.bilibili.com/").url;
+            if (!ShareLink.belongs(URI.create(resolved).getHost(), "bilibili.com")) {
+                throw new Exception("B站短链接没有跳转到哔哩哔哩作品页面");
+            }
         }
         String bvid = match(resolved, "(?i)(BV[0-9a-z]{10})");
         String aid = match(resolved, "(?i)/video/av([0-9]+)");
@@ -451,7 +454,7 @@ public final class VideoResolver {
         } else if (!aid.isEmpty()) {
             query = "aid=" + aid;
         } else {
-            throw new Exception("请使用B站普通视频的 BV、av 或 b23.tv 链接");
+            throw new Exception("请使用B站普通视频的 BV、av、b23.tv 或 bili2233.cn 链接");
         }
         HashMap<String, String> headers = new HashMap<>();
         if (!biliCookie.isEmpty()) {

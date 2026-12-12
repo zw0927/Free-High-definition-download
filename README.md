@@ -18,7 +18,7 @@ Save supported public content from Douyin, Xiaohongshu, Bilibili, WeChat Channel
 
 ### 下载与安装
 
-[下载最新正式版](https://github.com/zw0927/Free-High-definition-download/releases/latest)。v1.3.2 支持按需勾选图集图片、实况和 B 站分 P 视频。
+[下载最新正式版](https://github.com/zw0927/Free-High-definition-download/releases/latest)。v1.3.3 支持解析 B 站 `bili2233.cn` 分享短链，并更新了微信视频号登录按钮文案。
 
 | 设备 | 安装包 | 使用方式 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Windows 请保留 EXE 旁边的 `app` 和 `runtime` 文件夹。便携版未购�
 - 小红书：公开视频原片、图文笔记、正文及封面；需保留完整分享参数。
 - 抖音、小红书和快手图集支持逐项勾选。勾选一张实况会同时保存静态照片与同序号动态 MP4。若动态视频没有音轨，保留静音 MP4 并提示。
 - 图片依据文件签名识别 JPEG、PNG、GIF、WebP、HEIC、HEIF 和 AVIF，按原格式保存。
-- B站：普通 BV / av / b23.tv 链接，支持勾选多个分 P 下载，在本地合并视频与音频。
+- B站：普通 BV / av 链接及 b23.tv / bili2233.cn 短链，支持勾选多个分 P 下载，在本地合并视频与音频。
 - B站登录：Windows 扫码，Android 官方登录页；保留本机登录状态后获取账号可用画质。小红书图片使用原图 CDN，避免下载带平台水印的 H5 展示图。
 - 快手支持公开视频、单图、图集和文案，无需登录。图片按原顺序保存，分享页提供实况 MP4 时与照片配对保存。
 - 选择实际可用的画质，不放大低清视频冒充高清。
@@ -61,7 +61,7 @@ B 站默认勾选链接指向的分集。该分集使用主界面选定的画质
 
 ### 微信视频号
 
-点击“视频号登录”，在腾讯元宝页面完成登录，再粘贴 `weixin.qq.com/sph/` 分享链接。两端分别保留本机登录状态，可以独立解析和保存腾讯返回的 MP4 画质。Windows 的登录窗口需要 Microsoft Edge WebView2 Runtime。
+点击“微信视频号登录 · 下载无水印视频”，在腾讯元宝页面完成登录，再粘贴 `weixin.qq.com/sph/` 分享链接。两端分别保留本机登录状态，可以独立解析和保存腾讯返回的 MP4 画质。Windows 的登录窗口需要 Microsoft Edge WebView2 Runtime。
 
 匿名访问经常只有 360P / 480P。登录后通常能获得普通 1080P，最终以账号权限和作品返回的视频轨道为准；1080P 高码率、4K 等档位可能需要相应会员权限。应用下载并直接合并平台视频与音频，不放大画面，也不能取得平台未公开提供的作者上传母版。
 
@@ -83,7 +83,7 @@ B 站默认勾选链接指向的分集。该分集使用主界面选定的画质
 
 可选 B站登录直接连接 B站官方服务。登录 Cookie 仅用于 B站 API；Windows 保存于本机 `settings.properties`，Android 保存于应用私有设置与 WebView Cookie。不要将这些个人设置文件上传或分享。退出登录会移除应用保存的凭据。
 
-微信视频号解析需要将分享链接发送给腾讯元宝。元宝登录凭据保存在本机，只用于元宝的解析请求，可以通过“视频号登录”入口清除。
+微信视频号解析需要将分享链接发送给腾讯元宝。元宝登录凭据保存在本机，只用于元宝的解析请求，可以通过同一登录入口清除。
 
 **无网址的抖音文章口令例外**：提取出的公开口令会发送到 `https://parse-api.sokoko.org/api/douyin/resolve`，由第三方服务转换作品编号，再直接从抖音取正文。不会将整段分享文案或平台 Cookie 发给该服务。服务可能失效、限流或停止；可改用作品网页链接。本项目不运营该服务，也不承诺其可用性。
 
@@ -133,7 +133,7 @@ Android 编译、对齐和签名检查通过；尚未完成真机安装、相册
 
 ### Download and Install
 
-[Download the latest stable release](https://github.com/zw0927/Free-High-definition-download/releases/latest). Version 1.3.2 adds selective saving for galleries, Live Photos and multipart Bilibili videos.
+[Download the latest stable release](https://github.com/zw0927/Free-High-definition-download/releases/latest). Version 1.3.3 adds support for Bilibili `bili2233.cn` share links and updates the WeChat Channels sign-in label.
 
 | Platform | Package | Installation |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ Keep the `app` and `runtime` folders beside the EXE. Windows builds are unsigned
 - Select individual items from Douyin, Xiaohongshu and Kuaishou galleries. Native GIF and animated WebP files retain their original format.
 - Live Photo downloads include both the still image and motion MP4. Source clips without an audio track are kept silent and reported.
 - Identify and preserve JPEG, PNG, GIF, WebP, HEIC, HEIF and AVIF files by their signatures.
-- Bilibili ordinary BV / av / b23.tv links, individual or batch selection of parts, and local audio/video muxing.
+- Bilibili BV / av links and b23.tv / bili2233.cn short links, individual or batch selection of parts, and local audio/video muxing.
 - Version 1.2.2 adds optional Bilibili login for account-accessible quality and original Xiaohongshu image CDN sources instead of watermarked H5 display images.
 - Save public Kuaishou videos, single images, galleries and captions without signing in. Images keep their original order, and motion MP4 clips are saved alongside the corresponding photos when supplied by the share page.
 - Select available resolution, save media locally, copy captions and export UTF-8 TXT.
@@ -169,7 +169,7 @@ For Bilibili HD in 1.2.2, click `B站登录`. On Windows, scan the official QR u
 
 ### WeChat Channels
 
-Click `视频号登录`, sign in on Tencent Yuanbao, and paste a `weixin.qq.com/sph/` share link. Windows and Android keep separate local sessions and save the MP4 qualities supplied by Tencent. The Windows sign-in window requires the Microsoft Edge WebView2 Runtime.
+Click `微信视频号登录 · 下载无水印视频`, sign in on Tencent Yuanbao, and paste a `weixin.qq.com/sph/` share link. Windows and Android keep separate local sessions and save the MP4 qualities supplied by Tencent. The Windows sign-in window requires the Microsoft Edge WebView2 Runtime.
 
 Live Photo galleries save the still image and matching motion MP4. If the source has an audio track, it is retained; otherwise the silent MP4 is kept with a notice. When motion is unavailable, the still image is still saved.
 

@@ -1,4 +1,4 @@
-Free HD Download / 无水印下载 1.3.2
+Free HD Download / 无水印下载 1.3.3
 
 Windows 10/11 x64. Extract the entire ZIP, then run FreeHDDownload.exe.
 Keep the app and runtime folders next to the EXE. No Java installation required.
@@ -16,7 +16,7 @@ B站分P可点击“选择分P并保存”。链接指向的分集默认选中�
 普通链接在电脑本地解析和下载；无网址的抖音口令使用公共转换服务。
 B站高清：点击“B站登录”，使用手机B站扫码确认，应用会重新获取账号可用画质。
 登录状态保留在本机应用数据目录，可点击“B站已登录”退出。
-微信视频号：点击“视频号登录”，在腾讯元宝页面登录后点“完成元宝登录”，
+微信视频号：点击“微信视频号登录 · 下载无水印视频”，在腾讯元宝页面登录后点“完成元宝登录”，
 再粘贴 weixin.qq.com/sph/ 分享链接。登录状态保存在本机，可从同一入口清除。
 视频号登录使用系统的 Microsoft Edge WebView2 Runtime。
 快手支持 v.kuaishou.com 公开视频、单张图片和图集，无需登录。
@@ -34,7 +34,7 @@ The linked part starts selected. Other parts use their highest available quality
 URL-less Douyin commands use a public third-party token conversion service.
 For Bilibili HD, click B站登录 and scan with the Bilibili mobile app.
 The app retains the session locally. Click B站已登录 to sign out.
-For WeChat Channels, click 视频号登录, sign in on Tencent Yuanbao,
+For WeChat Channels, click 微信视频号登录 · 下载无水印视频, sign in on Tencent Yuanbao,
 and click 完成元宝登录. Paste the weixin.qq.com/sph/ share link. The Windows
 login window uses the Microsoft Edge WebView2 Runtime.
 Public Kuaishou video, single-image and gallery links work without sign-in.

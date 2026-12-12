@@ -92,8 +92,12 @@ public final class ShareLink {
 
     public static boolean isSupportedHost(String host) {
         return isDouyin(host) || belongs(host, "xiaohongshu.com") || belongs(host, "xhslink.com") || belongs(host, "xhslink.cn")
-            || belongs(host, "bilibili.com") || belongs(host, "b23.tv") || "weixin.qq.com".equalsIgnoreCase(host)
+            || belongs(host, "bilibili.com") || isBilibiliShortHost(host) || "weixin.qq.com".equalsIgnoreCase(host)
             || isKuaishou(host);
+    }
+
+    static boolean isBilibiliShortHost(String host) {
+        return belongs(host, "b23.tv") || "bili2233.cn".equalsIgnoreCase(host);
     }
 
     public static boolean isKuaishou(String host) {
