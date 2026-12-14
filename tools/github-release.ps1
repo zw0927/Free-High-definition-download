@@ -1,4 +1,4 @@
-param([switch]$CreateRepository, [switch]$PreviewRelease, [switch]$PublishRelease,
+﻿param([switch]$CreateRepository, [switch]$PreviewRelease, [switch]$PublishRelease,
       [switch]$MakePublic, [long]$ResumeReleaseId = 0, [string]$Version = '1.3.3',
       [string]$ReleaseDirectory = '', [switch]$PreviewBuild)
 $ErrorActionPreference = 'Stop'
@@ -21,8 +21,26 @@ if ($PreviewBuild) {
     $tag += '-preview.1'
     $androidAsset = 'FreeHDDownload-' + $Version + '-android-preview.apk'
 }
-$assets = @($androidAsset, ('FreeHDDownload-' + $Version + '-windows-x64.zip'),
-    ('FreeHDDownload-' + $Version + '-source.zip'), 'SHA256SUMS.txt')
+$downloadAssets = [ordered]@{
+    'Android APK' = $androidAsset
+    'Windows x64 ZIP' = 'FreeHDDownload-' + $Version + '-windows-x64.zip'
+    '源码 ZIP / Source ZIP' = 'FreeHDDownload-' + $Version + '-source.zip'
+    'SHA256 校验 / Checksums' = 'SHA256SUMS.txt'
+}
+$assets = @($downloadAssets.Values)
+
+function Format-ReleaseNotes {
+    param([string]$History, [string]$DownloadBase, [System.Collections.IDictionary]$DownloadAssets)
+
+    $currentNotes = ($History -split '(?m)^---[ \t]*\r?$', 2)[0].Trim()
+    $downloadLines = @('### 下载 / Downloads', '')
+    foreach ($item in $DownloadAssets.GetEnumerator()) {
+        $url = $DownloadBase + '/' + [Uri]::EscapeDataString($item.Value)
+        $downloadLines += '- [' + $item.Key + '](' + $url + ')'
+    }
+    return $currentNotes + "`n`n" + ($downloadLines -join "`n")
+}
+
 $checksumPath = Join-Path $ReleaseDirectory 'SHA256SUMS.txt'
 $repositoryName = 'Free-High-definition-download'
 $env:GIT_TERMINAL_PROMPT = '0'
@@ -100,10 +118,9 @@ if ($PublishRelease) {
     if ($LASTEXITCODE -ne 0) {
         throw 'Cannot identify the release source commit.'
     }
-    $notes = [IO.File]::ReadAllText((Join-Path $projectDirectory 'docs\RELEASE_NOTES.md'))
-    if ($PreviewBuild) {
-        $notes = ($notes -split '(?m)^---\s*$', 2)[0].Trim()
-    }
+    $history = [IO.File]::ReadAllText((Join-Path $projectDirectory 'docs\RELEASE_NOTES.md'))
+    $downloadBase = 'https://github.com/' + $repositoryPath + '/releases/download/' + $tag
+    $notes = Format-ReleaseNotes -History $history -DownloadBase $downloadBase -DownloadAssets $downloadAssets
     $releaseBody = @{
         tag_name = $tag
         target_commitish = $commit.Trim()
@@ -152,7 +169,7 @@ if ($PublishRelease) {
                     throw
                 }
             }
-            $release = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/releases') -Headers $headers -Method Post -ContentType 'application/json' -Body $releaseBody
+            $release = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/releases') -Headers $headers -Method Post -ContentType 'application/json; charset=utf-8' -Body $releaseBody
         }
     }
     $uploadBase = $release.upload_url -replace '\{.*$', ''
@@ -181,9 +198,12 @@ if ($PublishRelease) {
         }
         Write-Output ('Uploaded: ' + $uploaded.name + ' (' + $uploaded.size + ' bytes)')
     }
+    if ($MakePublic -or $release.body -cne $notes) {
+        $update = @{ body = $notes; draft = !$MakePublic } | ConvertTo-Json
+        $release = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/releases/' + $release.id) -Headers $headers -Method Patch -ContentType 'application/json; charset=utf-8' -Body $update
+    }
     if ($MakePublic) {
-        $published = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repositoryPath + '/releases/' + $release.id) -Headers $headers -Method Patch -ContentType 'application/json' -Body '{"draft":false}'
-        Write-Output ('Published release: ' + $published.html_url)
+        Write-Output ('Published release: ' + $release.html_url)
     } else {
         Write-Output ('Draft release assets uploaded and SHA256-verified; it remains private until explicitly confirmed: ' + $release.html_url)
     }
